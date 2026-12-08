@@ -3,12 +3,14 @@ import type { Puja, PujaKit } from '../data/mockData';
 import { formatDuration } from './format';
 
 export const PRODUCT_CATEGORY_LABELS: Record<ProductCategory, string> = {
-  PUJA_KIT: 'Puja Kits',
-  RUDRAKSHA: 'Rudraksha',
-  YANTRA: 'Yantras',
-  SAMAGRI: 'Samagri',
-  DHOOP: 'Dhoop & Diya',
-  OTHER: 'Others',
+  PUJA_KIT: 'पूजन किट (Puja Kits)',
+  GEMSTONE: 'रत्न (Gemstones)',
+  RUDRAKSHA: 'रुद्राक्ष (Rudraksha)',
+  YANTRA: 'यन्त्र (Yantras)',
+  BRACELET: 'ब्रेसलेट (Bracelets)',
+  SAMAGRI: 'सामग्री (Samagri)',
+  DHOOP: 'धूप व दीप (Dhoop & Diya)',
+  OTHER: 'अन्य (Others)',
 };
 
 const pujaImage = (p: ApiPuja) => (p.imageUrl ? { uri: p.imageUrl } : null);
@@ -32,6 +34,7 @@ export const toUiPuja = (p: ApiPuja): Puja => ({
   modes: p.modes,
   isPopular: p.isPopular,
   image: pujaImage(p),
+  photos: [p.imageUrl, ...(p.gallery ?? [])].filter(Boolean),
   description: p.description,
   significance: p.significance,
   items: p.items,
@@ -70,15 +73,28 @@ export const toUiKit = (p: ApiProduct): PujaKit => ({
   price: p.price,
   originalPrice: p.originalPrice > p.price ? p.originalPrice : p.price,
   image: p.imageUrl ? { uri: p.imageUrl } : null,
+  photos: [p.imageUrl, ...(p.gallery ?? [])].filter(Boolean),
   itemsCount: p.itemsIncluded.length,
   description: p.description,
   itemsIncluded: p.itemsIncluded,
   inStock: p.inStock,
   stockQuantity: p.stockQuantity,
-  certified: true,
+  certified: p.labCertified ?? true,
   rating: p.rating,
   reviewsCount: p.reviewsCount,
   badge: p.badge || undefined,
+  isAstroProduct: p.isAstroProduct ?? ['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(p.category),
+  astroType: p.astroType,
+  rashi: p.rashi || [],
+  planet: p.planet,
+  deity: p.deity,
+  origin: p.origin,
+  labCertified: p.labCertified ?? true,
+  labCertificateUrl: p.labCertificateUrl,
+  carats: p.carats,
+  metalOptions: p.metalOptions,
+  requiresSankalp: p.requiresSankalp ?? ['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(p.category),
+  wearingVidhi: p.wearingVidhi,
 });
 
 export const matchesPujaFilter = (puja: Puja, filter: string) => {

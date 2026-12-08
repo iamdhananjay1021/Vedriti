@@ -30,7 +30,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -51,9 +52,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "VedRit needs access to your photos so you can set a profile picture.",
+          "photosPermission": "VedRit needs access to your photos so you can set a profile picture or send a photo to Pandit Ji.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#F4693A",
+          "defaultChannel": "default"
         }
       ]
     ],

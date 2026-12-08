@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  MessagesSquare,
   Moon,
   Radio,
   ScrollText,
@@ -28,6 +29,7 @@ import { useTheme } from '../context/ThemeContext';
 
 export type AdminTab =
   | 'dashboard'
+  | 'livechat'
   | 'home'
   | 'bookings'
   | 'samuhik'
@@ -48,6 +50,7 @@ export type AdminLanguage = 'en' | 'hi';
 export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
   en: {
     dashboard: 'Dashboard',
+    livechat: 'Live Chat',
     home: 'Home Screen',
     bookings: 'Bookings',
     samuhik: 'Samuhik Pujas',
@@ -65,6 +68,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
   },
   hi: {
     dashboard: 'डैशबोर्ड (Dashboard)',
+    livechat: 'लाइव चैट (Live Chat)',
     home: 'होम स्क्रीन (Home)',
     bookings: 'पूजा बुकिंग्स (Bookings)',
     samuhik: 'सामूहिक पूजाएं',
@@ -84,6 +88,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
 
 export const TABS: { id: AdminTab; icon: React.ElementType }[] = [
   { id: 'dashboard', icon: LayoutDashboard },
+  { id: 'livechat', icon: MessagesSquare },
   { id: 'home', icon: Smartphone },
   { id: 'bookings', icon: CalendarDays },
   { id: 'samuhik', icon: Flame },

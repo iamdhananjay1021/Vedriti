@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../ui/Typography';
 import { CalendarCheck, ChevronRight } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 import { RADIUS, SPACE, TYPE } from '../../constants/ui';
@@ -7,11 +8,14 @@ import { api } from '../../services/api';
 import type { Booking } from '../../types/api';
 import { BOOKING_STATUS_LABELS, formatDate, formatTime, STATUS_COLORS } from '../../utils/format';
 import { StatusPill } from '../ui';
+import { useLanguage } from '../../context/LanguageContext';
 
-export const NextBookingCard: React.FC<{ onPress: () => void }> = ({ onPress }) => {
+export const NextBookingCard: React.FC<{ onPress: () => void; focused?: boolean }> = ({ onPress, focused = true }) => {
   const [booking, setBooking] = useState<Booking | null>(null);
+  const hi = useLanguage().language === 'hi';
 
   useEffect(() => {
+    if (!focused) return;
     let active = true;
     api
       .myBookings()
@@ -26,7 +30,7 @@ export const NextBookingCard: React.FC<{ onPress: () => void }> = ({ onPress }) 
     return () => {
       active = false;
     };
-  }, []);
+  }, [focused]);
 
   if (!booking) return null;
 
@@ -37,7 +41,7 @@ export const NextBookingCard: React.FC<{ onPress: () => void }> = ({ onPress }) 
           <CalendarCheck size={22} color={THEME.colors.primarySaffron} />
         </View>
         <View style={styles.text}>
-          <Text style={styles.kicker}>Your next booking</Text>
+          <Text style={styles.kicker}>{hi ? 'आपकी अगली बुकिंग' : 'Your next booking'}</Text>
           <Text style={styles.title} numberOfLines={1}>
             {booking.title}
           </Text>
@@ -46,7 +50,7 @@ export const NextBookingCard: React.FC<{ onPress: () => void }> = ({ onPress }) 
           </Text>
         </View>
         <View style={styles.right}>
-          <StatusPill label={BOOKING_STATUS_LABELS[booking.status]} colors={STATUS_COLORS[booking.status]} />
+          <StatusPill label={hi ? (booking.status === 'CONFIRMED' ? 'पक्की' : 'पुष्टि बाकी') : BOOKING_STATUS_LABELS[booking.status]} colors={STATUS_COLORS[booking.status]} />
           <ChevronRight size={18} color={THEME.colors.mutedText} />
         </View>
       </TouchableOpacity>

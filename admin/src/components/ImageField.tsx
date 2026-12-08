@@ -7,7 +7,7 @@ import { Button, Label } from './ui';
 
 const MAX_SIDE = 1600;
 
-const downscale = (file: File): Promise<Blob> =>
+export const downscale = (file: File): Promise<Blob> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -37,9 +37,10 @@ interface Props {
   onChange: (url: string) => void;
   hint?: string;
   aspect?: string;
+  fallback?: string;
 }
 
-export function ImageField({ label, value, onChange, hint, aspect = 'aspect-[16/9]' }: Props) {
+export function ImageField({ label, value, onChange, hint, aspect = 'aspect-[16/9]', fallback }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,9 +67,9 @@ export function ImageField({ label, value, onChange, hint, aspect = 'aspect-[16/
       <Label hint={hint}>{label}</Label>
       <div className="flex items-start gap-3">
         <div className={`relative w-40 shrink-0 overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-hover)] ${aspect}`}>
-          {value ? (
+          {value || fallback ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="h-full w-full object-cover" />
+            <img src={value || fallback} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[var(--text-muted)]">
               <ImagePlus className="h-6 w-6" />
@@ -89,6 +90,22 @@ export function ImageField({ label, value, onChange, hint, aspect = 'aspect-[16/
           {error ? <p className="text-xs text-[var(--red)]">{error}</p> : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function GalleryField({ value, onChange }: { value: string[]; onChange: (urls: string[]) => void }) {
+  return (
+    <div className="space-y-3">
+      {[0, 1, 2].slice(0, Math.min(3, value.length + 1)).map((index) => (
+        <ImageField
+          key={index}
+          label={`More photo ${index + 1}`}
+          aspect="aspect-square"
+          value={value[index] || ''}
+          onChange={(url) => onChange(url ? Object.assign([...value], { [index]: url }) : value.filter((_, i) => i !== index))}
+        />
+      ))}
     </div>
   );
 }

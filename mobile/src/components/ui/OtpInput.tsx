@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './Typography';
+import type { TextInput as RNTextInput } from 'react-native';
 import { THEME } from '../../constants/theme';
 
 interface Props {
@@ -12,13 +14,13 @@ interface Props {
   onComplete?: (value: string) => void;
 }
 
-export const OtpInput = React.forwardRef<TextInput, Props>(({ value, onChange, length = 6, autoFocus, hasError, glass, onComplete }, ref) => {
-  const inner = useRef<TextInput>(null);
+export const OtpInput = React.forwardRef<RNTextInput, Props>(({ value, onChange, length = 6, autoFocus, hasError, glass, onComplete }, ref) => {
+  const inner = useRef<RNTextInput>(null);
   const [focused, setFocused] = useState(false);
-  const setRef = (node: TextInput | null) => {
+  const setRef = (node: RNTextInput | null) => {
     inner.current = node;
     if (typeof ref === 'function') ref(node);
-    else if (ref) (ref as React.MutableRefObject<TextInput | null>).current = node;
+    else if (ref) (ref as React.MutableRefObject<RNTextInput | null>).current = node;
   };
 
   const handleChange = (text: string) => {

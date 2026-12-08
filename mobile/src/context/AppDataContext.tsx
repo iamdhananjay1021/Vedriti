@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import { api } from '../services/api';
 import { toUiKit, toUiPuja } from '../utils/catalog';
 import type { Puja, PujaKit } from '../data/mockData';
@@ -8,7 +9,15 @@ const DEFAULT_HOME: HomeContent = {
   banners: [],
   announcement: null,
   panchang: null,
-  sections: { popularPujas: true, kits: true, kundli: true, pandit: true, japa: true },
+  vrats: [],
+  rashifal: [],
+  geeta: null,
+  images: [],
+  sections: {},
+  sectionOrder: ['banners', 'panchang', 'quickActions', 'nextBooking', 'pandit', 'popularPujas', 'vrat', 'kits', 'kundli', 'geeta', 'testimonials', 'support'],
+  quickActions: [],
+  pandit: { name: '', title: '', bio: '', experienceYears: 0, photoUrl: '', languages: [], specialities: [], quote: '', showStats: true, stats: [] },
+  testimonials: [],
 };
 
 interface AppDataContextType {
@@ -31,22 +40,28 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent: boolean) => {
+    if (!silent) setLoading(true);
     setError(null);
     const [s, p, k, h] = await Promise.allSettled([api.settings(), api.pujas(), api.products(), api.home()]);
     if (s.status === 'fulfilled') setSettings(s.value);
     if (p.status === 'fulfilled') setPujas(p.value.map(toUiPuja));
     if (k.status === 'fulfilled') setKits(k.value.map(toUiKit));
-    if (h.status === 'fulfilled') setHome({ ...DEFAULT_HOME, ...h.value, sections: { ...DEFAULT_HOME.sections, ...h.value.sections } });
+    if (h.status === 'fulfilled') setHome({ ...DEFAULT_HOME, ...h.value, sections: { ...DEFAULT_HOME.sections, ...h.value.sections }, pandit: { ...DEFAULT_HOME.pandit, ...(h.value.pandit || {}) } });
     const failed = [s, p, k].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
     if (failed) setError(failed.reason?.message || 'Could not load data');
     setLoading(false);
   }, []);
 
+  const refresh = useCallback(() => load(false), [load]);
+
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load(true);
+    });
+    return () => sub.remove();
+  }, [refresh, load]);
 
   const value = useMemo(
     () => ({ settings, home, pujas, kits, loading, error, refresh }),

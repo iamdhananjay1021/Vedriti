@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Mail, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { adminApi, tokenStore, errorMessage } from '../lib/api';
 import { Button } from './ui';
 
@@ -29,12 +29,6 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (email: string) => void 
     }
   };
 
-  const handleQuickFill = (presetEmail: string) => {
-    setEmail(presetEmail);
-    setPassword('admin8485@#');
-    setError(null);
-  };
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] p-4">
       <form
@@ -60,7 +54,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (email: string) => void 
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="adminved7084@gmail.com"
+              placeholder="Email"
               required
               className="w-full rounded-xl border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--saffron)] focus:outline-none"
             />
@@ -87,7 +81,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (email: string) => void 
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="admin8485@#"
+                placeholder="Password"
                 required
                 className="w-full rounded-xl border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 pr-10 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--saffron)] focus:outline-none"
               />
@@ -112,29 +106,6 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (email: string) => void 
         <Button type="submit" loading={loading} className="mt-5 w-full py-2.5 text-sm font-bold shadow-md">
           Sign In to Dashboard
         </Button>
-
-        {/* Quick autofill helper chips */}
-        <div className="mt-5 border-t border-[var(--border-color)] pt-3 text-center">
-          <p className="text-[11px] font-semibold text-[var(--text-muted)]">Quick Fill Verified Credentials:</p>
-          <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={() => handleQuickFill('adminved7084@gmail.com')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] transition hover:border-[var(--saffron)] hover:text-[var(--saffron)]"
-            >
-              <Sparkles className="h-3 w-3 text-[var(--saffron)]" />
-              adminved7084
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('admin7084@gmail.com')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] transition hover:border-[var(--saffron)] hover:text-[var(--saffron)]"
-            >
-              <Sparkles className="h-3 w-3 text-[var(--saffron)]" />
-              admin7084
-            </button>
-          </div>
-        </div>
 
         <p className="mt-4 text-center text-[10.5px] font-semibold text-[var(--text-muted)]">
           Managed by Urbexon Software Solutions LLP

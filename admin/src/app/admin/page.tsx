@@ -19,6 +19,8 @@ import { AnnouncementsTab } from '../../components/tabs/AnnouncementsTab';
 import { BroadcastsTab } from '../../components/tabs/BroadcastsTab';
 import { StaffTab } from '../../components/tabs/StaffTab';
 import { SettingsTab } from '../../components/tabs/SettingsTab';
+import { LiveChatTab } from '../../components/tabs/LiveChatTab';
+import { useChatAlerts } from '../../lib/useChatAlerts';
 import { adminApi, setUnauthorizedHandler, tokenStore } from '../../lib/api';
 
 type AuthState = { status: 'checking' } | { status: 'out' } | { status: 'in'; email: string };
@@ -68,7 +70,7 @@ export default function AdminPage() {
     adminApi
       .stats()
       .then((s) => {
-        if (active) setBadges({ bookings: s.pendingBookings, kundli: s.openKundli, orders: s.openOrders });
+        if (active) setBadges({ bookings: s.pendingBookings, kundli: s.openKundli, orders: s.openOrders, livechat: s.openChats });
       })
       .catch(() => {});
     const t = setTimeout(refreshBadges, 60000);
@@ -77,6 +79,8 @@ export default function AdminPage() {
       clearTimeout(t);
     };
   }, [auth.status, badgeTick, refreshBadges]);
+
+  useChatAlerts(auth.status === 'in', refreshBadges);
 
   const changeTab = (next: AdminTab) => {
     window.location.hash = next;
@@ -88,6 +92,7 @@ export default function AdminPage() {
   return (
     <AdminShell active={tab} onChange={changeTab} email={auth.email} onLogout={logout} badges={badges}>
       {tab === 'dashboard' && <DashboardTab onNavigate={changeTab} />}
+      {tab === 'livechat' && <LiveChatTab onChanged={refreshBadges} />}
       {tab === 'home' && <HomeTab />}
       {tab === 'bookings' && <BookingsTab onChanged={refreshBadges} />}
       {tab === 'samuhik' && <SamuhikTab />}

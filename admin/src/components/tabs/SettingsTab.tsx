@@ -528,18 +528,23 @@ export function SettingsTab() {
         <div className="flex flex-wrap gap-6 pt-1">
           <Toggle
             checked={s.auth?.emailLogin !== false}
-            onChange={(v) => set('auth', { emailLogin: v, smsLogin: s.auth?.smsLogin !== false, passwordLogin: s.auth?.passwordLogin !== false })}
+            onChange={(v) => set('auth', { googleLogin: s.auth?.googleLogin !== false, emailLogin: v, smsLogin: s.auth?.smsLogin !== false, passwordLogin: s.auth?.passwordLogin !== false })}
             label="Allow login with Email OTP"
           />
           <Toggle
             checked={s.auth?.smsLogin !== false}
-            onChange={(v) => set('auth', { emailLogin: s.auth?.emailLogin !== false, smsLogin: v, passwordLogin: s.auth?.passwordLogin !== false })}
+            onChange={(v) => set('auth', { googleLogin: s.auth?.googleLogin !== false, emailLogin: s.auth?.emailLogin !== false, smsLogin: v, passwordLogin: s.auth?.passwordLogin !== false })}
             label="Allow login with Mobile OTP"
           />
           <Toggle
             checked={s.auth?.passwordLogin !== false}
-            onChange={(v) => set('auth', { emailLogin: s.auth?.emailLogin !== false, smsLogin: s.auth?.smsLogin !== false, passwordLogin: v })}
+            onChange={(v) => set('auth', { googleLogin: s.auth?.googleLogin !== false, emailLogin: s.auth?.emailLogin !== false, smsLogin: s.auth?.smsLogin !== false, passwordLogin: v })}
             label="Allow login with password"
+          />
+          <Toggle
+            checked={s.auth?.googleLogin !== false}
+            onChange={(v) => set('auth', { emailLogin: s.auth?.emailLogin !== false, smsLogin: s.auth?.smsLogin !== false, passwordLogin: s.auth?.passwordLogin !== false, googleLogin: v })}
+            label={authStatus?.google?.enabled ? 'Allow Google sign in' : 'Allow Google sign in (not configured)'}
           />
         </div>
         <p className="text-[11px] text-[var(--text-muted)]">Turn off a method only if you are sure users have another way to sign in. Remember to press Save changes below.</p>

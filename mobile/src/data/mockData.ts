@@ -11,6 +11,7 @@ export interface PujaPackage {
 }
 
 export interface Puja {
+  photos: string[];
   id: string;
   slug: string;
   name: string;
@@ -47,6 +48,7 @@ export interface Puja {
 }
 
 export interface PujaKit {
+  photos: string[];
   id: string;
   slug: string;
   name: string;
@@ -65,6 +67,18 @@ export interface PujaKit {
   rating?: number;
   reviewsCount?: number;
   badge?: string;
+  isAstroProduct?: boolean;
+  astroType?: string;
+  rashi?: string[];
+  planet?: string;
+  deity?: string;
+  origin?: string;
+  labCertified?: boolean;
+  labCertificateUrl?: string;
+  carats?: number;
+  metalOptions?: { name: string; priceDelta: number }[];
+  requiresSankalp?: boolean;
+  wearingVidhi?: { day?: string; time?: string; finger?: string; mantra?: string };
 }
 
 export interface Occasion {
@@ -101,23 +115,6 @@ export interface VedicStotram {
   duration: string;
   recommendedCount: number;
 }
-
-export const TODAYS_PANCHANG: PanchangData = {
-  tithi: 'Shukla Trayodashi',
-  tithiEnd: 'Ends at 03:42 PM',
-  paksha: 'Shukla Paksha (Kartik)',
-  nakshatra: 'Rohini Nakshatra',
-  nakshatraEnd: 'Until 06:15 PM',
-  yoga: 'Harshana Yoga',
-  karana: 'Kaulava',
-  abhijitMuhurat: '11:45 AM – 12:35 PM',
-  isAbhijitActive: true,
-  rahuKaal: '04:15 PM – 05:40 PM',
-  brahmaMuhurat: '04:22 AM – 05:10 AM',
-  sunrise: '06:21 AM',
-  sunset: '05:54 PM',
-  auspiciousMessage: 'Highly auspicious day for Rudrabhishek, Griha Pravesh & Mahalakshmi Yajan.',
-};
 
 export const VEDIC_STOTRAMS: VedicStotram[] = [
   {
@@ -156,11 +153,4 @@ export const VEDIC_STOTRAMS: VedicStotram[] = [
     duration: '4:15',
     recommendedCount: 7,
   },
-];
-
-export const UPCOMING_OCCASIONS: Occasion[] = [
-  { id: 'occ-griha', title: 'Griha Pravesh', subtitle: 'Vastu Shanti & Housewarming', filterTag: 'Griha Pravesh', iconName: 'Home' },
-  { id: 'occ-new', title: 'New Beginnings', subtitle: 'Ganesh Puja for business & vehicle', filterTag: 'Ganesh Puja', iconName: 'Sparkles' },
-  { id: 'occ-rudra', title: 'Somwar Rudrabhishek', subtitle: 'Health, peace & protection', filterTag: 'Rudrabhishek', iconName: 'Sparkles' },
-  { id: 'occ-purnima', title: 'Purnima Katha', subtitle: 'Satyanarayan for family harmony', filterTag: 'Satyanarayan Katha', iconName: 'HeartHandshake' },
 ];

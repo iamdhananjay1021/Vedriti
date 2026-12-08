@@ -1,11 +1,6 @@
 import React, { useState, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { Text } from '../ui/Typography';
 import { RotateCcw, Play, Pause, Flame, Sparkles, ChevronRight } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 import { VEDIC_STOTRAMS, VedicStotram } from '../../data/mockData';
@@ -51,9 +46,7 @@ export const MantraJapaWidget: React.FC<Props> = ({ onOpenFullMala }) => {
         {/* Header Row */}
         <View style={styles.topRow}>
           <View style={styles.titleBadge}>
-            <View style={styles.flameIconBox}>
-              <Flame size={14} color="#C65D24" />
-            </View>
+            
             <View>
               <Text style={styles.titleText}>Digital Japa Mala & Chants</Text>
               <Text style={styles.subtitleText}>108 Sacred Beads Daily Sadhana</Text>
@@ -98,7 +91,7 @@ export const MantraJapaWidget: React.FC<Props> = ({ onOpenFullMala }) => {
         {/* Sanskrit Shloka Box */}
         <View style={styles.shlokaBox}>
           <View style={styles.deityRow}>
-            <Sparkles size={11} color="#C65D24" />
+            
             <Text style={styles.shlokaDeity}>{selectedStotram.deity} Invocation</Text>
           </View>
           <Text style={styles.sanskritLine}>
@@ -172,7 +165,7 @@ export const MantraJapaWidget: React.FC<Props> = ({ onOpenFullMala }) => {
             style={styles.fullMalaCta}
             activeOpacity={0.85}
           >
-            <Sparkles size={13} color="#C65D24" />
+            
             <Text style={styles.fullMalaCtaText}>
               डिजिटल रुद्राक्ष माला 108 मनके पूर्ण साधना खोलें
             </Text>

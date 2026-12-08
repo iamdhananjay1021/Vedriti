@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { AppBackground } from '../components/common/AppBackground';
 import { AppHeader } from '../components/common/AppHeader';
 import { PujaSearchBar } from '../components/puja/PujaSearchBar';
@@ -7,7 +7,8 @@ import { PujaCategoryChips } from '../components/puja/PujaCategoryChips';
 import { PujaCard } from '../components/puja/PujaCard';
 import { Button, EmptyState } from '../components/ui';
 import { THEME } from '../constants/theme';
-import { SPACE, TYPE } from '../constants/ui';
+import { SPACE } from '../constants/ui';
+import { useLanguage } from '../context/LanguageContext';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 // Future Release: import { SamuhikSection } from '../components/samuhik/SamuhikSection';
@@ -22,6 +23,7 @@ interface PujasScreenProps {
 export const PujasScreen: React.FC<PujasScreenProps> = ({ onSelectPuja, onNotificationPress }) => {
   const { pujas, loading, error, refresh } = useAppData();
   const { user } = useAuth();
+  const hi = useLanguage().language === 'hi';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All Pujas');
 
@@ -46,11 +48,8 @@ export const PujasScreen: React.FC<PujasScreenProps> = ({ onSelectPuja, onNotifi
           gotra: user?.gotra,
         }}
       /> */}
-      <PujaSearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} placeholder="Search pujas or deities" />
+      <PujaSearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} placeholder={hi ? 'पूजा या देवता खोजें' : 'Search pujas or deities'} />
       <PujaCategoryChips categories={categories} selectedCategory={category} onSelectCategory={setCategory} />
-      <Text style={styles.count}>
-        {filtered.length} {filtered.length === 1 ? 'puja' : 'pujas'}
-      </Text>
     </View>
   );
 
@@ -64,7 +63,7 @@ export const PujasScreen: React.FC<PujasScreenProps> = ({ onSelectPuja, onNotifi
 
   return (
     <AppBackground variant="golden">
-      <AppHeader title="Pujas" subtitle="Choose a puja and book a slot" onNotificationPress={onNotificationPress} />
+      <AppHeader title={hi ? 'पूजा' : 'Pujas'} onNotificationPress={onNotificationPress} />
       <FlatList
         data={filtered}
         keyExtractor={(p) => p.id}
@@ -83,5 +82,4 @@ export const PujasScreen: React.FC<PujasScreenProps> = ({ onSelectPuja, onNotifi
 const styles = StyleSheet.create({
   list: { paddingBottom: SPACE.xxl },
   loader: { marginTop: 48 },
-  count: { ...TYPE.caption, paddingHorizontal: SPACE.lg, marginBottom: SPACE.md },
 });

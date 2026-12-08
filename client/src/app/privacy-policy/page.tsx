@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage } from "../../components/LegalPage";
-import { SUPPORT_EMAIL } from "../../components/SiteFooter";
+import { getSettings } from "../../lib/api";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How the VedRit app collects, uses and protects your information.",
 };
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  const { supportEmail: email } = await getSettings();
   return (
     <LegalPage title="Privacy Policy" updated="15 November 2026">
       <p>
@@ -100,7 +101,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions or grievances: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        Questions or grievances: <a href={`mailto:${email}`}>{email}</a>
       </p>
     </LegalPage>
   );

@@ -1,15 +1,19 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ArrowUpRight, Clock, Star } from 'lucide-react-native';
+import { Text } from '../ui/Typography';
 import { ProductImage } from '../common/ProductImage';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { ChevronRight, Clock, Star } from 'lucide-react-native';
+import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
-import { RADIUS, SHADOW, SPACE, TYPE } from '../../constants/ui';
+import { SHADOW, SPACE } from '../../constants/ui';
 import type { Puja } from '../../data/mockData';
 import { rupees } from '../../utils/format';
 
-const CARD_HEIGHT = 136;
-const MODE_SHORT: Record<string, string> = { ONLINE: 'Online', AT_HOME: 'At home', AT_TEMPLE: 'Temple' };
+const MODES: Record<string, { en: string; hi: string }> = {
+  ONLINE: { en: 'Online', hi: 'ऑनलाइन' },
+  AT_HOME: { en: 'At home', hi: 'घर पर' },
+  AT_TEMPLE: { en: 'Temple', hi: 'मंदिर' },
+};
 
 interface Props {
   puja: Puja;
@@ -18,71 +22,80 @@ interface Props {
 }
 
 export const PujaCard: React.FC<Props> = ({ puja, index = 0, onPress }) => {
+  const { language } = useLanguage();
+  const hi = language === 'hi';
   const hasReviews = (puja.reviewsCount ?? 0) > 0;
-  const modes = puja.modes.map((m) => MODE_SHORT[m] ?? m).join(' • ');
 
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).duration(380)} style={styles.wrap}>
-      <TouchableOpacity activeOpacity={0.9} onPress={() => onPress(puja)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${puja.name}, from ${rupees(puja.startingPrice)}`}>
-        <View style={styles.imageBox}>
-          <ProductImage source={puja.image} categoryKey="PUJA" seed={puja.category} style={StyleSheet.absoluteFill} iconSize={30} />
-        </View>
-        <View style={styles.body}>
-          <View style={styles.topRow}>
-            <Text style={styles.category} numberOfLines={1}>
-              {puja.category}
-            </Text>
-            {hasReviews ? (
-              <View style={styles.rating}>
-                <Star size={11} color="#D4AF37" fill="#D4AF37" />
-                <Text style={styles.ratingText}>{puja.rating}</Text>
-              </View>
-            ) : null}
+    <View style={styles.wrap}>
+      <TouchableOpacity
+        activeOpacity={0.92}
+        onPress={() => onPress(puja)}
+        style={styles.card}
+        accessibilityRole="button"
+        accessibilityLabel={`${puja.name}, from ${rupees(puja.startingPrice)}`}
+      >
+        <View style={styles.media}>
+          <ProductImage source={puja.image} categoryKey="PUJA" seed={puja.category} style={StyleSheet.absoluteFill} iconSize={48} />
+          <View style={styles.category}>
+            <Text style={styles.categoryText} numberOfLines={1}>{puja.category}</Text>
           </View>
-          <Text style={styles.name} numberOfLines={2}>
-            {puja.name}
-          </Text>
-          <View style={styles.meta}>
-            <Clock size={12} color={THEME.colors.mutedText} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {puja.duration}
-              {modes ? ` • ${modes}` : ''}
-            </Text>
+          {hasReviews ? (
+            <View style={styles.rating}>
+              <Star size={12} color="#F5B301" fill="#F5B301" />
+              <Text style={styles.ratingText}>{puja.rating}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.body}>
+          <Text style={styles.name} numberOfLines={2}>{puja.name}</Text>
+          <View style={styles.chips}>
+            <View style={styles.chip}>
+              <Clock size={12} color={THEME.colors.deepTerracotta} />
+              <Text style={styles.chipText}>{puja.duration}</Text>
+            </View>
+            {puja.modes.map((m) => (
+              <View key={m} style={styles.chip}>
+                <Text style={styles.chipText}>{MODES[m]?.[language] ?? m}</Text>
+              </View>
+            ))}
           </View>
           <View style={styles.footer}>
-            <Text style={styles.price}>From {rupees(puja.startingPrice)}</Text>
-            <View style={styles.go}>
-              <ChevronRight size={16} color="#FFFFFF" />
+            <View>
+              <Text style={styles.from}>{hi ? 'शुरुआती' : 'From'}</Text>
+              <Text style={styles.price}>{rupees(puja.startingPrice)}</Text>
+            </View>
+            <View style={styles.cta}>
+              <Text style={styles.ctaText}>{hi ? 'बुक करें' : 'Book'}</Text>
+              <View style={styles.ctaIcon}>
+                <ArrowUpRight size={18} color={THEME.colors.heading} strokeWidth={2.6} />
+              </View>
             </View>
           </View>
         </View>
       </TouchableOpacity>
-    </Animated.View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: SPACE.lg, marginBottom: SPACE.md },
-  card: {
-    flexDirection: 'row',
-    height: CARD_HEIGHT,
-    backgroundColor: '#FFFFFF',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: THEME.colors.borderLight,
-    overflow: 'hidden',
-    ...SHADOW,
-  },
-  imageBox: { width: 104, height: 104, borderRadius: RADIUS.md, overflow: 'hidden', alignSelf: 'center', marginLeft: SPACE.md, backgroundColor: '#F6EBDD' },
-  body: { flex: 1, padding: SPACE.md, justifyContent: 'space-between' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
-  category: { ...TYPE.label, fontSize: 10, color: THEME.colors.primarySaffron, flex: 1 },
-  rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  ratingText: { fontSize: 12, fontWeight: '700', color: THEME.colors.heading },
-  name: { ...TYPE.cardTitle, marginTop: 3 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  metaText: { ...TYPE.caption, flex: 1 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACE.sm },
-  price: { fontSize: 14, fontWeight: '800', color: THEME.colors.heading },
-  go: { width: 28, height: 28, borderRadius: 14, backgroundColor: THEME.colors.primarySaffron, alignItems: 'center', justifyContent: 'center' },
+  wrap: { paddingHorizontal: SPACE.lg, marginBottom: SPACE.lg },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 30, padding: 8, ...SHADOW },
+  media: { width: '100%', aspectRatio: 16 / 10, borderRadius: 24, overflow: 'hidden' },
+  category: { position: 'absolute', top: 12, left: 12, maxWidth: '70%', backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  categoryText: { fontSize: 12, fontWeight: '700', color: THEME.colors.deepTerracotta },
+  rating: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  ratingText: { fontSize: 12, fontWeight: '800', color: THEME.colors.heading },
+  body: { paddingHorizontal: 10, paddingTop: 12, paddingBottom: 6 },
+  name: { fontSize: 19, lineHeight: 25, fontWeight: '800', color: THEME.colors.heading },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F8F1E8', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  chipText: { fontSize: 12, fontWeight: '600', color: THEME.colors.heading },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
+  from: { fontSize: 11, color: THEME.colors.mutedText },
+  price: { fontSize: 22, fontWeight: '800', color: THEME.colors.heading },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F4693A', borderRadius: 999, paddingLeft: 20, paddingRight: 5, paddingVertical: 5 },
+  ctaText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  ctaIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

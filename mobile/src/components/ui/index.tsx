@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  StyleProp,
-  StyleSheet,
-  Text,
-  TextInput,
-  TextInputProps,
-  TouchableOpacity,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Platform, StyleProp, StyleSheet, TextInputProps, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { Text, TextInput } from './Typography';
+import type { TextInput as RNTextInput } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar, Clock } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
@@ -59,7 +50,7 @@ interface FieldProps extends TextInputProps {
   prefix?: string;
 }
 
-export const Field = React.forwardRef<TextInput, FieldProps>(({ label, error, required, hint, prefix, style, ...input }, ref) => (
+export const Field = React.forwardRef<RNTextInput, FieldProps>(({ label, error, required, hint, prefix, style, ...input }, ref) => (
   <View style={styles.field}>
     <Text style={styles.label}>
       {label}
@@ -219,7 +210,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  button_primary: { backgroundColor: C.primarySaffron },
+  button_primary: { backgroundColor: '#F4693A' },
   button_outline: { borderWidth: 1.5, borderColor: C.primarySaffron, backgroundColor: '#FFF' },
   button_ghost: { backgroundColor: 'transparent' },
   button_danger: { backgroundColor: '#B91C1C' },
@@ -236,12 +227,12 @@ const styles = StyleSheet.create({
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: '#FFF',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: '#F3E4D3',
+    backgroundColor: '#FFFAF5',
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    minHeight: 54,
   },
   inputError: { borderColor: '#DC2626' },
   inputReadonly: { backgroundColor: C.softPeach },
@@ -259,7 +250,7 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     backgroundColor: '#FFF',
   },
-  chipActive: { backgroundColor: C.primarySaffron, borderColor: C.primarySaffron },
+  chipActive: { backgroundColor: '#F4693A', borderColor: '#F4693A' },
   chipText: { fontSize: 13, fontWeight: '600', color: C.bodyText },
   chipTextActive: { color: '#FFF' },
   card: {

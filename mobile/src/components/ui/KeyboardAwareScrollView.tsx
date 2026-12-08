@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Dimensions, Keyboard, NativeScrollEvent, NativeSyntheticEvent, ScrollView, ScrollViewProps, StyleProp, TextInput, ViewStyle } from 'react-native';
+import { Dimensions, Keyboard, NativeScrollEvent, NativeSyntheticEvent, ScrollView, ScrollViewProps, StyleProp, ViewStyle } from 'react-native';
+import { TextInput } from 'react-native';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 
 const MARGIN_ABOVE_KEYBOARD = 24;

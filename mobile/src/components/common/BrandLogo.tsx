@@ -1,44 +1,32 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { THEME } from '../../constants/theme';
+import { Image, StyleSheet, View } from 'react-native';
+import { FONT, Text } from '../ui/Typography';
 
-interface Props {
-  size?: number;
-  showWordmark?: boolean;
-  light?: boolean;
-}
+export const BrandMark: React.FC<{ size?: number }> = ({ size = 40 }) => (
+  <Image
+    source={size > 60 ? require('../../../assets/images/brand-mark-large.png') : require('../../../assets/images/brand-mark.png')}
+    style={{ width: size, height: size }}
+    resizeMode="contain"
+    resizeMethod="resize"
+    fadeDuration={0}
+    accessibilityLabel="Om"
+  />
+);
 
-export const BrandMark: React.FC<{ size?: number }> = ({ size = 40 }) => {
-  const border = Math.max(1.5, size * 0.04);
-  const glyph = Math.round(size * 0.52);
+export const BrandLogo: React.FC<{ size?: number }> = ({ size = 40 }) => {
+  const word = { fontSize: Math.round(size * 0.6), lineHeight: Math.round(size * 0.82) };
   return (
-    <LinearGradient
-      colors={['#EE7D32', '#C65D24', '#8E2F12']}
-      start={{ x: 0.2, y: 0 }}
-      end={{ x: 0.8, y: 1 }}
-      style={[styles.mark, { width: size, height: size, borderRadius: size / 2, borderWidth: border }]}
-      accessibilityLabel="Om"
-    >
-      <Image source={require('../../../assets/images/om-glyph.png')} style={{ width: glyph, height: glyph }} resizeMode="contain" />
-    </LinearGradient>
+    <View style={styles.row} accessibilityRole="image" accessibilityLabel="VedRit">
+      <BrandMark size={size} />
+      <Text style={[styles.wordmark, word]} numberOfLines={1}>
+        Ved<Text style={[styles.wordmark, word, styles.accent]}>Rit</Text>
+      </Text>
+    </View>
   );
 };
 
-export const BrandLogo: React.FC<Props> = ({ size = 40, showWordmark = true, light = false }) => (
-  <View style={styles.row} accessibilityRole="image" accessibilityLabel="VedRit">
-    <BrandMark size={size} />
-    {showWordmark ? (
-      <Text style={[styles.wordmark, { fontSize: size * 0.62 }]}>
-        <Text style={{ color: light ? '#FFF8E7' : THEME.colors.heading }}>Ved</Text>
-        <Text style={{ color: light ? '#F7D58B' : THEME.colors.primarySaffron }}>Rit</Text>
-      </Text>
-    ) : null}
-  </View>
-);
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: { alignItems: 'center', justifyContent: 'center', borderColor: '#F3D27A' },
-  wordmark: { fontWeight: '800', letterSpacing: 0.2 },
+  wordmark: { fontFamily: FONT.brand, color: '#24130B', letterSpacing: -0.4, includeFontPadding: false },
+  accent: { color: '#F4593F' },
 });

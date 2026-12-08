@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { LegalPage, SUPPORT_EMAIL } from '../../components/LegalPage';
+import { LegalPage } from '../../components/LegalPage';
+import { publicContact } from '../../lib/publicContact';
 
 export const metadata: Metadata = {
   title: 'Delete Your Account • VedRit',
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
 const MAIL_SUBJECT = encodeURIComponent('Delete my VedRit account');
 const MAIL_BODY = encodeURIComponent('Registered mobile number:\nRegistered email (if any):\n\nPlease delete my VedRit account and data.');
 
-export default function DeleteAccountPage() {
+export default async function DeleteAccountPage() {
+  const { email } = await publicContact();
   return (
     <LegalPage title="Delete Your VedRit Account" updated="30 October 2026">
       <p>You can ask us to delete your VedRit account and the personal data linked to it at any time.</p>
@@ -20,7 +22,7 @@ export default function DeleteAccountPage() {
       <h2>Request deletion by email</h2>
       <ul>
         <li>
-          Email <a href={`mailto:${SUPPORT_EMAIL}?subject=${MAIL_SUBJECT}&body=${MAIL_BODY}`}>{SUPPORT_EMAIL}</a>{' '}
+          Email <a href={`mailto:${email}?subject=${MAIL_SUBJECT}&body=${MAIL_BODY}`}>{email}</a>{' '}
           with the subject &quot;Delete my VedRit account&quot;.
         </li>
         <li>Send it from your registered email, or include your registered mobile number so we can verify you.</li>
@@ -32,7 +34,7 @@ export default function DeleteAccountPage() {
         <li>Your profile: name, mobile number, email and password.</li>
         <li>Saved family members, gotra and sankalp details.</li>
         <li>Kundli birth details and consultation questions.</li>
-        <li>Saved addresses and AI assistant chat history.</li>
+        <li>Saved addresses, AI assistant chat history and live chat messages with Pandit Ji.</li>
       </ul>
 
       <h2>What we keep</h2>

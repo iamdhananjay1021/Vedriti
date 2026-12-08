@@ -381,6 +381,8 @@ function ChatSessionModal({ sessionId, onClose }: { sessionId: string; onClose: 
 
                 <p className="whitespace-pre-wrap font-medium leading-relaxed">{m.text}</p>
 
+                {m.userFeedback === 'unhelpful' ? <Badge tone="red">Reported by devotee</Badge> : null}
+
                 {m.sanskritVerse ? (
                   <div className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                     <p className="italic">{m.sanskritVerse}</p>

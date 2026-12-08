@@ -1,23 +1,27 @@
 import React from 'react';
-import { Image, ImageStyle, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image, ImageStyle, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from '../ui/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Flame, Gem, Package, Sparkles, Triangle } from 'lucide-react-native';
+import { CircleDot, Flame, Gem, Package, Sparkles, Triangle } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 
 const ICONS: Record<string, React.ElementType> = {
   PUJA_KIT: Package,
-  RUDRAKSHA: Gem,
+  GEMSTONE: Gem,
+  RUDRAKSHA: CircleDot,
   YANTRA: Triangle,
-  SAMAGRI: Flame,
-  DHOOP: Flame,
-  OTHER: Sparkles,
+  BRACELET: CircleDot,
+  SAMAGRI: Package,
+  DHOOP: Package,
+  OTHER: Package,
 };
 
 const PALETTES: readonly [string, string][] = [
-  ['#FBE9D0', '#F3CFA3'],
-  ['#FDE8E0', '#F4C5B4'],
-  ['#FFF1CC', '#F5DC93'],
-  ['#EDE7FA', '#D3C6F2'],
+  ['#FFF5E9', '#FBE5C8'], // Warm Sandalwood / Pukhraj
+  ['#FEECE8', '#FAC8BF'], // Coral Moonga / Terracotta
+  ['#EFF9F0', '#CFECD3'], // Emerald Panna / Bilva Leaf
+  ['#F3EEFD', '#D9C8F5'], // Rudraksha / Sapphire Amethyst
+  ['#FFFBEA', '#FEEBA2'], // Sacred Gold Shree Yantra
 ];
 
 const paletteFor = (seed: string) => {
@@ -37,8 +41,18 @@ interface Props {
 
 export const ProductImage: React.FC<Props> = ({ source, categoryKey = 'OTHER', seed = '', style, imageStyle, iconSize = 34 }) => {
   const isPuja = categoryKey === 'PUJA';
-  const Icon = ICONS[categoryKey] ?? Sparkles;
-  const colors = isPuja ? paletteFor(seed) : PALETTES[0];
+  const Icon = ICONS[categoryKey] ?? Package;
+  const colors = isPuja
+    ? paletteFor(seed)
+    : categoryKey === 'GEMSTONE'
+    ? PALETTES[0]
+    : categoryKey === 'RUDRAKSHA'
+    ? PALETTES[3]
+    : categoryKey === 'YANTRA'
+    ? PALETTES[4]
+    : categoryKey === 'BRACELET'
+    ? PALETTES[1]
+    : PALETTES[2];
 
   return (
     <View style={[styles.box, style]}>

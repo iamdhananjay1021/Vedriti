@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, FlatList, Linking, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../ui/Typography';
 import { Bell, CalendarClock, Gift, Megaphone, PartyPopper, ShieldAlert, X } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 import { RADIUS, SPACE } from '../../constants/ui';

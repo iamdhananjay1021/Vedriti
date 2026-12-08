@@ -1,24 +1,19 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Share,
-  Platform,
-} from 'react-native';
+import { Modal, View, Image, StyleSheet, TouchableOpacity, ScrollView, Share, Platform } from 'react-native';
+import { Text } from '../ui/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   X,
-  Play,
-  Pause,
-  Share2,
   Sparkles,
 } from 'lucide-react-native';
 import { AARTI_COLLECTION, AartiItem } from '../../data/spiritualData';
+import { useArt } from '../../constants/artwork';
 import { useLanguage } from '../../context/LanguageContext';
+import { APP_SHARE_URL } from '../../config/api';
+import { ShareIcon } from '../common/AppIcons';
+import { HeaderIconButton, ScreenHeader } from '../common/AppHeader';
+import { SwipeBack } from '../common/SwipeBack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Props {
   visible: boolean;
@@ -28,19 +23,20 @@ interface Props {
 
 export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAartiId }) => {
   const { language } = useLanguage();
+  const insets = useSafeAreaInsets();
   const isHi = language === 'hi';
 
   const [selectedAarti, setSelectedAarti] = useState<AartiItem>(
     AARTI_COLLECTION.find((a) => a.id === initialAartiId) || AARTI_COLLECTION[0]
   );
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'CHALISA' | 'AARTI' | 'STOTRAM'>('ALL');
-  const [isPlaying, setIsPlaying] = useState(false);
+  const art = useArt();
   const [fontSize, setFontSize] = useState<number>(15);
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `🙏 ॐ वेदरीति आरती व चालीसा संग्रह 🙏\n\n${selectedAarti.title} (${selectedAarti.deity}):\n\n${selectedAarti.lyrics.slice(0, 10).join('\n')}\n...\n\nसम्पूर्ण पाठ वेदरीति ऐप पर सुनें: https://vedriti.com`,
+        message: `ॐ वेदरीति आरती व चालीसा संग्रह\n\n${selectedAarti.title} (${selectedAarti.deity}):\n\n${selectedAarti.lyrics.slice(0, 10).join('\n')}\n...\n\nसम्पूर्ण पाठ वेदरीति ऐप पर सुनें: ${APP_SHARE_URL}`,
       });
     } catch (e) {
       console.warn('Share error:', e);
@@ -54,6 +50,7 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <SwipeBack onBack={onClose}>
       <View style={styles.container}>
         <LinearGradient
           colors={['#FFFDF9', '#FAF5EC', '#F4EDE2']}
@@ -61,23 +58,16 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
         />
 
         {/* Top Header */}
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} style={styles.iconBtn} activeOpacity={0.8}>
-            <X size={18} color="#2A170F" />
-          </TouchableOpacity>
-
-          <View style={styles.topTitleBox}>
-            <Text style={styles.topTitle}>
-              {isHi ? 'दैनिक आरती व चालीसा संग्रह' : 'Aarti & Chalisa Sangrah'}
-            </Text>
-            <Text style={styles.topSubtitle}>
-              {isHi ? 'पावन स्तुति व भक्ति रस' : 'Sacred Prayers & Hymns'}
-            </Text>
-          </View>
-
-          <TouchableOpacity onPress={handleShare} style={styles.iconBtn} activeOpacity={0.8}>
-            <Share2 size={17} color="#C65D24" />
-          </TouchableOpacity>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader
+            title={isHi ? 'आरती संग्रह' : 'Aarti Sangrah'}
+            onBack={onClose}
+            right={
+              <HeaderIconButton onPress={handleShare} label="Share">
+                <ShareIcon size={19} color="#E8590C" />
+              </HeaderIconButton>
+            }
+          />
         </View>
 
         {/* Categories Bar */}
@@ -116,17 +106,15 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
               return (
                 <TouchableOpacity
                   key={a.id}
-                  onPress={() => {
-                    setSelectedAarti(a);
-                    setIsPlaying(false);
-                  }}
+                  onPress={() => setSelectedAarti(a)}
                   style={[styles.aartiChip, isCur && styles.aartiChipActive]}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.aartiChipTitle, isCur && styles.aartiChipTitleActive]}>
+                  <Image source={art(`aarti.${a.id}`)} style={styles.aartiPicture} resizeMode="cover" />
+                  <Text style={[styles.aartiChipTitle, isCur && styles.aartiChipTitleActive]} numberOfLines={2}>
                     {a.title}
                   </Text>
-                  <Text style={[styles.aartiChipDeity, isCur && styles.aartiChipDeityActive]}>
+                  <Text style={[styles.aartiChipDeity, isCur && styles.aartiChipDeityActive]} numberOfLines={1}>
                     {a.deity}
                   </Text>
                 </TouchableOpacity>
@@ -135,25 +123,8 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
           </ScrollView>
         </View>
 
-        {/* Audio Player Control Bar */}
         <View style={styles.playerBar}>
-          <View style={styles.playerLeft}>
-            <TouchableOpacity
-              onPress={() => setIsPlaying(!isPlaying)}
-              style={styles.playBtn}
-              activeOpacity={0.85}
-            >
-              {isPlaying ? <Pause size={17} color="#FFF" /> : <Play size={17} color="#FFF" />}
-            </TouchableOpacity>
-            <View>
-              <Text style={styles.playerTitle}>{selectedAarti.title}</Text>
-              <Text style={styles.playerDuration}>
-                {isHi ? `${selectedAarti.deity} • ऑडियो पाठ` : `${selectedAarti.deity} • Audio`}
-              </Text>
-            </View>
-          </View>
-
-          {/* Font Size Adjusters */}
+          <Text style={styles.playerTitle} numberOfLines={1}>{selectedAarti.title}</Text>
           <View style={styles.fontControls}>
             <TouchableOpacity
               onPress={() => setFontSize(Math.max(13, fontSize - 1))}
@@ -175,8 +146,9 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
         {/* Lyrics Scroll View */}
         <ScrollView style={styles.lyricsScroll} contentContainerStyle={styles.lyricsContainer}>
           <View style={styles.lyricsCard}>
+            <Image source={art(`aarti.${selectedAarti.id}`)} style={styles.lyricsPicture} resizeMode="cover" />
             <View style={styles.deityTag}>
-              <Sparkles size={11} color="#C65D24" />
+              
               <Text style={styles.deityTagText}>{selectedAarti.deity}</Text>
             </View>
             <Text style={styles.lyricsHeaderTitle}>{selectedAarti.title}</Text>
@@ -204,6 +176,7 @@ export const AartiSangrahModal: React.FC<Props> = ({ visible, onClose, initialAa
           </View>
         </ScrollView>
       </View>
+      </SwipeBack>
     </Modal>
   );
 };
@@ -283,13 +256,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   aartiChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    width: 132,
+    padding: 6,
+    paddingBottom: 8,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E8DFD3',
-    minWidth: 110,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  aartiPicture: {
+    width: '100%',
+    height: 96,
+    borderRadius: 13,
+    backgroundColor: '#FFF1E6',
+    marginBottom: 6,
+  },
+  lyricsPicture: {
+    width: 168,
+    height: 168,
+    alignSelf: 'center',
+    borderRadius: 84,
+    borderWidth: 4,
+    borderColor: '#FDEBDD',
+    backgroundColor: '#FFF1E6',
+    marginBottom: 14,
   },
   aartiChipActive: {
     backgroundColor: '#FEF3EB',
@@ -330,29 +320,13 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
-  playerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  playBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#C65D24',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   playerTitle: {
+    flex: 1,
+    marginRight: 10,
+    lineHeight: 20,
     fontSize: 13,
     fontWeight: '700',
     color: '#2A170F',
-  },
-  playerDuration: {
-    fontSize: 10.5,
-    color: '#786B60',
-    marginTop: 1,
   },
   fontControls: {
     flexDirection: 'row',

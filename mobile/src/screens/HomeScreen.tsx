@@ -1,12 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/ui/Typography';
 import { AppBackground } from '../components/common/AppBackground';
 import { AppHeader } from '../components/common/AppHeader';
 import { AnnouncementStrip } from '../components/home/AnnouncementStrip';
@@ -16,10 +10,11 @@ import { NextBookingCard } from '../components/home/NextBookingCard';
 import { PanchangCard } from '../components/home/PanchangCard';
 import { GeetaSuvicharCard } from '../components/home/GeetaSuvicharCard';
 import { VratFestivalTracker } from '../components/home/VratFestivalTracker';
-import { DevoteeTestimonials } from '../components/home/DevoteeTestimonials';
+import { ReviewsRail } from '../components/home/ReviewsRail';
+import { KundliPromo } from '../components/home/KundliPromo';
 import { PopularPujas } from '../components/home/PopularPujas';
 import { KitRail } from '../components/home/KitRail';
-import { PanditProfileSection } from '../components/home/PanditProfileSection';
+import { PanditHero } from '../components/home/PanditHero';
 import { SupportCard } from '../components/home/SupportCard';
 import { ChatFloatingButton } from '../components/chat/ChatFloatingButton';
 import { VirtualMandirModal } from '../components/mandir/VirtualMandirModal';
@@ -39,20 +34,25 @@ interface HomeScreenProps {
   onNavigateTab: (tab: TabId) => void;
   onBookAppointment: () => void;
   onOpenBookings: () => void;
+  focused?: boolean;
   onChatPress?: () => void;
 }
 
-const Block: React.FC<{ order: number; children: React.ReactNode }> = ({ order, children }) => (
-  <Animated.View entering={FadeInDown.delay(60 + order * 70).duration(400)} style={styles.block}>
-    {children}
-  </Animated.View>
-);
+const Block: React.FC<{ order: number; children: React.ReactNode }> = ({ order, children }) => {
+  const [height, setHeight] = useState(0);
+  return (
+    <View style={height > 0 ? styles.block : undefined}>
+      <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>{children}</View>
+    </View>
+  );
+};
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectPuja,
   onNavigateTab,
   onBookAppointment,
   onOpenBookings,
+  focused,
   onChatPress,
 }) => {
   const { home, pujas, loading, refresh } = useAppData();
@@ -95,15 +95,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
-  let order = 0;
-  const next = () => (order += 1);
+  const renderers: Record<string, () => React.ReactNode> = {
+    banners: () => <BannerCarousel banners={home.banners} onPressBanner={openBanner} />,
+    panchang: () => (home.panchang ? <PanchangCard panchang={home.panchang} /> : null),
+    quickActions: () => (
+      <QuickActions
+        order={home.quickActions}
+        onBookPujaPress={() => onNavigateTab('pujas')}
+        onAppointmentPress={onBookAppointment}
+        onKundliPress={() => onNavigateTab('kundli')}
+        onStorePress={() => onNavigateTab('store')}
+        onMandirPress={() => setMandirModalOpen(true)}
+        onJapaPress={() => setJapaModalOpen(true)}
+        onRashifalPress={() => setRashifalModalOpen(true)}
+        onAartiPress={() => setAartiModalOpen(true)}
+      />
+    ),
+    nextBooking: () => <NextBookingCard onPress={onOpenBookings} focused={focused} />,
+    pandit: () => <PanditHero onBookAppointment={onBookAppointment} />,
+    popularPujas: () => <PopularPujas onSelectPuja={onSelectPuja} onViewAllPress={() => onNavigateTab('pujas')} />,
+    vrat: () => <VratFestivalTracker onSelectVratPuja={handleSelectVratPuja} />,
+    kits: () => <KitRail onViewAll={() => onNavigateTab('store')} />,
+    kundli: () => <KundliPromo onPress={() => onNavigateTab('kundli')} />,
+    geeta: () => <GeetaSuvicharCard />,
+    testimonials: () => <ReviewsRail />,
+    support: () => <SupportCard onAskAssistant={() => onNavigateTab('chat')} />,
+  };
+
+  const visible = home.sectionOrder.filter((key) => renderers[key] && sections[key] !== false);
 
   return (
     <AppBackground variant="golden">
       <AppHeader
         isHome
-        onSearchPress={() => onNavigateTab('pujas')}
-        onNotificationPress={onOpenBookings}
         onProfilePress={() => onNavigateTab('account')}
       />
       <ScrollView
@@ -112,84 +136,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
       >
-        {/* Priority 1: Flash Announcement Strip (if active) */}
         {home.announcement ? (
-          <Block order={next()}>
+          <Block order={0}>
             <AnnouncementStrip text={home.announcement} />
           </Block>
         ) : null}
 
-        {/* Priority 2: Sacred Festival & Auspicious Occasions Banners */}
-        <Block order={next()}>
-          <BannerCarousel banners={home.banners} onPressBanner={openBanner} />
-        </Block>
-
-        {/* Priority 3: Today's Sacred Vedic Panchang & Muhurat */}
-        {home.panchang ? (
-          <Block order={next()}>
-            <PanchangCard panchang={home.panchang} />
+        {visible.map((key, i) => (
+          <Block key={key} order={i + 1}>
+            {renderers[key]()}
           </Block>
-        ) : null}
-
-        {/* Priority 4: 8-Action Sacred Shortcuts Grid */}
-        <View style={styles.block}>
-          <QuickActions
-            onBookPujaPress={() => onNavigateTab('pujas')}
-            onAppointmentPress={onBookAppointment}
-            onKundliPress={() => onNavigateTab('kundli')}
-            onStorePress={() => onNavigateTab('store')}
-            onMandirPress={() => setMandirModalOpen(true)}
-            onJapaPress={() => setJapaModalOpen(true)}
-            onRashifalPress={() => setRashifalModalOpen(true)}
-            onAartiPress={() => setAartiModalOpen(true)}
-          />
-        </View>
-
-        {/* Priority 5: Active Booking Card (if devotee has an upcoming booking) */}
-        <Block order={next()}>
-          <NextBookingCard onPress={onOpenBookings} />
-        </Block>
-
-        {/* Priority 6: Verified Acharya Profile & Consultation (Prominently placed for encouragement) */}
-        {sections.pandit ? (
-          <Block order={next()}>
-            <PanditProfileSection onBookAppointment={onBookAppointment} />
-          </Block>
-        ) : null}
-
-        {/* Priority 7: Core Vedic Pujas Catalog */}
-        {sections.popularPujas ? (
-          <Block order={next()}>
-            <PopularPujas onSelectPuja={onSelectPuja} onViewAllPress={() => onNavigateTab('pujas')} />
-          </Block>
-        ) : null}
-
-        {/* Priority 8: Upcoming Vrats & Sacred Fasts Calendar */}
-        <Block order={next()}>
-          <VratFestivalTracker onSelectVratPuja={handleSelectVratPuja} />
-        </Block>
-
-        {/* Priority 9: Sacred Store & Puja Samagri Kits */}
-        {sections.kits ? (
-          <Block order={next()}>
-            <KitRail onViewAll={() => onNavigateTab('store')} />
-          </Block>
-        ) : null}
-
-        {/* Priority 10: Daily Shrimad Bhagavad Geeta Shloka & Wisdom */}
-        <Block order={next()}>
-          <GeetaSuvicharCard />
-        </Block>
-
-        {/* Priority 12: Devotee Testimonials & Verified Experience */}
-        <Block order={next()}>
-          <DevoteeTestimonials />
-        </Block>
-
-        {/* Priority 13: Devotee Support & Inquiries */}
-        <Block order={next()}>
-          <SupportCard />
-        </Block>
+        ))}
 
         {/* Minimal Sacred Brand Signature */}
         <View style={styles.brandFooter}>
@@ -225,7 +182,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onClose={() => setAartiModalOpen(false)}
       />
 
-      <ChatFloatingButton onPress={onChatPress || (() => onNavigateTab('chat'))} />
+      <ChatFloatingButton />
     </AppBackground>
   );
 };

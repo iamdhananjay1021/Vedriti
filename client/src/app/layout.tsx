@@ -18,21 +18,21 @@ export const metadata: Metadata = {
     template: "%s • VedRit",
   },
   description:
-    "Book pujas, appointments and kundli consultations with Pandit Ji, and order puja kits online. VedRit is coming soon to Google Play.",
+    "Book pujas, appointments and kundli consultations with Pandit Ji, and order puja kits online. VedRit is available on Google Play.",
   applicationName: "VedRit",
   openGraph: {
     type: "website",
     url: SITE_URL,
     siteName: "VedRit",
     title: "VedRit • Puja, Appointments & Kundli with Pandit Ji",
-    description: "Book pujas, appointments and kundli consultations with Pandit Ji. Coming soon on Google Play.",
+    description: "Book pujas, appointments and kundli consultations with Pandit Ji. Available on Google Play.",
     images: [{ url: "/og.png", width: 1024, height: 500, alt: "VedRit" }],
   },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#C65D24",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
 };

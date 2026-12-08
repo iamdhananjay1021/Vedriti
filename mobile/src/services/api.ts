@@ -10,6 +10,8 @@ import type {
   ApiSamuhikPuja,
   AuthResult,
   Booking,
+  PanditChatMessage,
+  AssistantMessage,
   CalendarDay,
   HomeContent,
   DaySlots,
@@ -43,9 +45,9 @@ export const onProfileRequired = (listener: Listener | null) => {
 
 const REQUEST_TIMEOUT_MS = 20000;
 
-async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, auth = true, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const token = session.get();
   let res: Response;
   try {
@@ -107,7 +109,12 @@ export interface CreateBookingInput {
 }
 
 export interface CreateOrderInput {
-  items: { productId: string; quantity: number }[];
+  items: {
+    productId: string;
+    quantity: number;
+    selectedMetal?: string;
+    ringSize?: string;
+  }[];
   name: string;
   phone: string;
   address: string;
@@ -115,6 +122,10 @@ export interface CreateOrderInput {
   state: string;
   pinCode: string;
   paymentMethod: 'ONLINE' | 'COD';
+  sankalpName?: string;
+  sankalpGotra?: string;
+  sankalpRashi?: string;
+  devoteeNote?: string;
 }
 
 export interface CreateKundliInput {
@@ -141,6 +152,7 @@ export const api = {
   requestSignupOtp: (input: { email: string; phone: string }) => request<SignupRequestResult>('POST', '/auth/signup/request', input, false),
   verifySignupOtp: (input: { email: string; phone: string; otp: string; name?: string }) =>
     request<AuthResult>('POST', '/auth/signup/verify', input, false),
+  googleAuth: (idToken: string) => request<AuthResult>('POST', '/auth/google', { idToken }, false),
   loginConfig: () => request<LoginOptions>('GET', '/auth/config', undefined, false),
   requestLoginOtp: (input: { identifier: string; email?: string; phone?: string }) =>
     request<LoginRequestResult>('POST', '/auth/login/request', input, false),
@@ -188,6 +200,32 @@ export const api = {
     request<CalendarDay[]>('GET', `/slots/calendar?${qs(params)}`, undefined, false),
 
   createBooking: (input: CreateBookingInput) => request<Booking>('POST', '/me/bookings', input),
+  panditChat: () => request<{ messages: PanditChatMessage[] }>('GET', '/me/pandit-chat'),
+  panditUnread: () => request<{ unread: number }>('GET', '/me/pandit-chat/unread'),
+  sendPanditMessage: (text: string) => request<PanditChatMessage>('POST', '/me/pandit-chat', { text }),
+  sendPanditPhoto: async (blob: Blob): Promise<PanditChatMessage> => {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}/me/pandit-chat/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type || 'image/jpeg', Authorization: `Bearer ${session.get() ?? ''}` },
+        body: blob,
+      });
+    } catch {
+      throw new ApiError('No internet connection. Please check your network and try again.', 0);
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(json?.message || 'Could not send the photo. Please try again.', res.status);
+    return json.data as PanditChatMessage;
+  },
+  aiChat: () => request<{ available: boolean; remaining: number; messages: AssistantMessage[] }>('GET', '/ai/chat'),
+  askAi: (text: string, language: 'hi' | 'en') =>
+    request<{ question: AssistantMessage; reply: AssistantMessage; remaining: number }>('POST', '/ai/ask', { text, language }, true, 90000),
+  resetAiChat: () => request<{ reset: boolean }>('DELETE', '/ai/chat'),
+  rateAiMessage: (messageId: string, feedback: 'helpful' | 'unhelpful') => request<{ saved: boolean }>('POST', '/ai/feedback', { messageId, feedback }),
+  savePushToken: (token: string) => request<{ saved: boolean }>('POST', '/me/push-token', { token }),
+  removePushToken: (token: string) => request<{ removed: boolean }>('DELETE', '/me/push-token', { token }),
+
   myBookings: () => request<Booking[]>('GET', '/me/bookings'),
   booking: (bookingId: string) => request<Booking>('GET', `/me/bookings/${bookingId}`),
   cancelBooking: (bookingId: string, reason?: string) => request<Booking>('POST', `/me/bookings/${bookingId}/cancel`, { reason }),

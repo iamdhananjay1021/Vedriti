@@ -1,19 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-  Dimensions,
-  Alert,
-  Platform,
-  ActivityIndicator,
-  Vibration,
-  Image,
-} from 'react-native';
+import { Modal, View, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert, Platform, ActivityIndicator, Vibration, Image } from 'react-native';
+import { Text, TextInput } from '../ui/Typography';
 import {
   X,
   Flame,
@@ -285,7 +272,7 @@ export const SamuhikBookingModal: React.FC<Props> = ({
             <View style={styles.pujaBannerCard}>
               <View style={styles.bannerTagRow}>
                 <View style={styles.deityTag}>
-                  <Flame size={12} color="#C65D24" />
+                  
                   <Text style={styles.deityTagText}>{puja.deity}</Text>
                 </View>
                 <View style={styles.festivalLiveTag}>
@@ -343,11 +330,6 @@ export const SamuhikBookingModal: React.FC<Props> = ({
                       style={[styles.tierCard, isSel && styles.tierCardSelected]}
                       activeOpacity={0.85}
                     >
-                      {isPopular ? (
-                        <View style={styles.popularBadge}>
-                          <Text style={styles.popularBadgeText}>⭐ सर्वाधिक लोकप्रिय</Text>
-                        </View>
-                      ) : null}
 
                       <View style={styles.tierTop}>
                         <View style={styles.tierLeft}>
@@ -369,7 +351,7 @@ export const SamuhikBookingModal: React.FC<Props> = ({
                               </View>
                               {t.prasadIncluded ? (
                                 <View style={styles.prasadPill}>
-                                  <Sparkles size={11} color="#C65D24" />
+                                  
                                   <Text style={styles.prasadText}>प्रसाद सम्मिलित</Text>
                                 </View>
                               ) : null}
@@ -606,10 +588,7 @@ export const SamuhikBookingModal: React.FC<Props> = ({
                   ]}
                   activeOpacity={0.8}
                 >
-                  <ShieldCheck
-                    size={20}
-                    color={paymentMethod === 'ONLINE' ? '#15803D' : '#786B60'}
-                  />
+                  
                   <View>
                     <Text
                       style={[

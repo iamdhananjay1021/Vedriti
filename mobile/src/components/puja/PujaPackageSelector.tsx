@@ -1,8 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check, CheckCircle2, Circle } from 'lucide-react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { FONT, Text } from '../ui/Typography';
+import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
 import { PujaPackage } from '../../data/mockData';
+import { rupees } from '../../utils/format';
 
 interface PujaPackageSelectorProps {
   packages: {
@@ -13,156 +16,65 @@ interface PujaPackageSelectorProps {
   onSelectPackage: (pkg: PujaPackage) => void;
 }
 
-export const PujaPackageSelector: React.FC<PujaPackageSelectorProps> = ({
-  packages,
-  selectedPackageId,
-  onSelectPackage,
-}) => {
+export const PujaPackageSelector: React.FC<PujaPackageSelectorProps> = ({ packages, selectedPackageId, onSelectPackage }) => {
+  const hi = useLanguage().language === 'hi';
   const options = [packages.panditOnly, packages.panditWithSamagri].filter((p) => p.enabled);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Choose Service Package</Text>
-      <Text style={styles.sectionSubtitle}>
-        Select whether you want Pandit Ji’s dakshina only or complete samagri included.
-      </Text>
-
-      <View style={styles.optionsList}>
-        {options.map((pkg) => {
-          const isSelected = selectedPackageId === pkg.id;
-
-          return (
-            <TouchableOpacity
-              key={pkg.id}
-              onPress={() => onSelectPackage(pkg)}
-              activeOpacity={0.85}
-              style={[
-                styles.packageCard,
-                isSelected ? styles.activeCard : styles.inactiveCard,
-              ]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${pkg.name}, ₹${pkg.price}`}
-            >
-              <View style={styles.cardHeader}>
-                <View style={styles.radioRow}>
-                  {isSelected ? (
-                    <CheckCircle2 size={18} color={THEME.colors.primarySaffron} strokeWidth={2.2} />
-                  ) : (
-                    <Circle size={18} color="#A8A29E" strokeWidth={1.8} />
-                  )}
-                  <Text style={[styles.packageName, isSelected && styles.activePackageName]}>
-                    {pkg.name}
-                  </Text>
-                </View>
-
-                <Text style={styles.packagePrice}>
-                  ₹{pkg.price.toLocaleString('en-IN')}
-                </Text>
+    <View>
+      <Text style={styles.title}>{hi ? 'पैकेज चुनें' : 'Choose package'}</Text>
+      {options.map((pkg) => {
+        const selected = selectedPackageId === pkg.id;
+        return (
+          <TouchableOpacity
+            key={pkg.id}
+            onPress={() => onSelectPackage(pkg)}
+            activeOpacity={0.9}
+            style={[styles.card, selected && styles.active]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={`${pkg.name}, ${rupees(pkg.price)}`}
+          >
+            <View style={styles.header}>
+              <View style={styles.flex}>
+                <Text style={styles.name}>{pkg.name}</Text>
+                <Text style={styles.price}>{rupees(pkg.price)}</Text>
               </View>
-
-              <Text style={styles.packageTagline}>{pkg.tagline}</Text>
-
-              <View style={styles.featuresList}>
-                {pkg.features.map((feat, idx) => (
-                  <View key={idx} style={styles.featureRow}>
-                    <Check size={12} color={isSelected ? THEME.colors.primarySaffron : '#16A34A'} strokeWidth={2.2} />
-                    <Text style={styles.featureText}>{feat}</Text>
+              <View style={[styles.radio, selected && styles.radioActive]}>
+                {selected ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}
+              </View>
+            </View>
+            {selected ? (
+              <View style={styles.features}>
+                {pkg.features.map((feature, index) => (
+                  <View key={index} style={styles.featureRow}>
+                    <View style={styles.featureTick}>
+                      <Check size={11} color="#FFFFFF" strokeWidth={3.4} />
+                    </View>
+                    <Text style={styles.feature}>{feature}</Text>
                   </View>
                 ))}
               </View>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+            ) : null}
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 14,
-  },
-  sectionTitle: {
-    fontFamily: THEME.typography.serif,
-    fontSize: 16,
-    fontWeight: '700',
-    color: THEME.colors.heading,
-    marginBottom: 2,
-  },
-  sectionSubtitle: {
-    fontSize: 11,
-    color: THEME.colors.mutedText,
-    marginBottom: 12,
-  },
-  optionsList: {},
-  packageCard: {
-    borderRadius: 18,
-    borderWidth: 1.5,
-    padding: 14,
-    marginBottom: 10,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  activeCard: {
-    borderColor: THEME.colors.primarySaffron,
-    backgroundColor: '#FDF7F1',
-  },
-  inactiveCard: {
-    borderColor: '#EFE5D9',
-    backgroundColor: '#FFFFFF',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  radioRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
-  },
-  packageName: {
-    fontFamily: THEME.typography.serif,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: THEME.colors.heading,
-    marginLeft: 8,
-  },
-  activePackageName: {
-    color: THEME.colors.deepTerracotta,
-  },
-  packagePrice: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: THEME.colors.deepTerracotta,
-  },
-  packageTagline: {
-    fontSize: 11,
-    color: THEME.colors.mutedText,
-    marginBottom: 10,
-    marginLeft: 26,
-  },
-  featuresList: {
-    marginLeft: 26,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#F4ECE3',
-  },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  featureText: {
-    fontSize: 11,
-    color: THEME.colors.bodyText,
-    marginLeft: 6,
-  },
+  flex: { flex: 1 },
+  title: { fontSize: 19, lineHeight: 28, fontFamily: FONT.heading, color: THEME.colors.heading, marginBottom: 10 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 18, marginBottom: 10, borderWidth: 2, borderColor: '#FFFFFF' },
+  active: { backgroundColor: '#FFF6F0', borderColor: '#FF7A45' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  name: { fontSize: 15, fontWeight: '700', color: THEME.colors.heading },
+  price: { fontSize: 22, lineHeight: 32, fontFamily: FONT.heading, color: '#E8590C', marginTop: 2 },
+  radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#E2D5C5', alignItems: 'center', justifyContent: 'center' },
+  radioActive: { backgroundColor: '#F4693A', borderColor: '#F4693A' },
+  features: { marginTop: 12, paddingTop: 12, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#FFD2BA', gap: 9 },
+  featureRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  featureTick: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#16A571', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  feature: { flex: 1, fontSize: 13.5, lineHeight: 20, color: THEME.colors.bodyText },
 });

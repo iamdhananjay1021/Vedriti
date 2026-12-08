@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Text } from '../ui/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
@@ -8,7 +9,7 @@ import type { ApiBanner } from '../../types/api';
 
 const AUTO_MS = 5000;
 const GUTTER = SPACE.lg;
-const DEFAULT_RATIO = 2;
+const DEFAULT_RATIO = 1.55;
 const MIN_RATIO = 1.4;
 const MAX_RATIO = 3;
 
@@ -51,7 +52,7 @@ const BannerItem: React.FC<{
     <TouchableOpacity
       activeOpacity={interactive ? 0.92 : 1}
       onPress={interactive ? onPress : undefined}
-      style={{ width, height, borderRadius: RADIUS.lg, overflow: 'hidden' }}
+      style={{ width, height, borderRadius: 32, overflow: 'hidden' }}
       accessibilityRole={interactive ? 'button' : undefined}
       accessibilityLabel={banner.title}
     >
@@ -59,7 +60,8 @@ const BannerItem: React.FC<{
         <Image source={{ uri: banner.imageUrl }} style={{ width, height }} resizeMode="cover" />
       ) : (
         <View style={[styles.fallback, { width, height }]}>
-          <LinearGradient colors={['#F59A45', '#E4702B', '#CF5A22']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['#FFB347', '#FF7A45', '#F2546A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.orb} />
           <Text style={styles.watermark}>ॐ</Text>
           <View style={styles.content}>
             <Text style={styles.title} numberOfLines={2}>
@@ -73,7 +75,9 @@ const BannerItem: React.FC<{
             {banner.ctaLabel && interactive ? (
               <View style={styles.cta}>
                 <Text style={styles.ctaText}>{banner.ctaLabel}</Text>
-                <ArrowRight size={14} color={THEME.colors.primarySaffron} />
+                <View style={styles.ctaIcon}>
+                  <ArrowRight size={15} color="#FFFFFF" strokeWidth={2.6} />
+                </View>
               </View>
             ) : null}
           </View>
@@ -172,7 +176,8 @@ const styles = StyleSheet.create({
   fallback: { justifyContent: 'flex-end', overflow: 'hidden' },
   watermark: { position: 'absolute', right: -6, top: -18, fontSize: 150, color: 'rgba(255,255,255,0.18)', lineHeight: 190 },
   content: { padding: SPACE.lg + 2 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: '#FFFFFF' },
+  orb: { position: 'absolute', width: 190, height: 190, borderRadius: 95, right: -50, top: -60, backgroundColor: 'rgba(255,255,255,0.16)' },
+  title: { fontSize: 28, lineHeight: 33, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.6, maxWidth: '88%' },
   subtitle: { fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.92)', marginTop: 4 },
   cta: {
     alignSelf: 'flex-start',
@@ -181,11 +186,13 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: '#FFFFFF',
     borderRadius: RADIUS.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingLeft: 18,
+    paddingRight: 5,
+    paddingVertical: 5,
     marginTop: SPACE.md,
   },
-  ctaText: { color: THEME.colors.primarySaffron, fontWeight: '800', fontSize: 13 },
+  ctaText: { color: THEME.colors.heading, fontWeight: '800', fontSize: 14, marginRight: 4 },
+  ctaIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#F4693A', alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: SPACE.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: THEME.colors.border },
   dotActive: { width: 18, backgroundColor: THEME.colors.primarySaffron },

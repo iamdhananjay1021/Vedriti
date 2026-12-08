@@ -7,7 +7,7 @@ export type KundliStatus = 'SUBMITTED' | 'IN_REVIEW' | 'ANSWERED' | 'CLOSED';
 export type KundliType = 'JANAM_KUNDLI' | 'GUNA_MILAN' | 'DOSHA_NIVARAN' | 'GENERAL_QUERY';
 export type PujaMode = 'ONLINE' | 'AT_HOME' | 'AT_TEMPLE';
 export type ConsultationMode = 'AUDIO_CALL' | 'VIDEO_CALL' | 'IN_PERSON';
-export type ProductCategory = 'PUJA_KIT' | 'RUDRAKSHA' | 'YANTRA' | 'SAMAGRI' | 'DHOOP' | 'OTHER';
+export type ProductCategory = 'PUJA_KIT' | 'GEMSTONE' | 'RUDRAKSHA' | 'YANTRA' | 'BRACELET' | 'SAMAGRI' | 'DHOOP' | 'OTHER';
 
 export interface Paged<T> {
   items: T[];
@@ -188,6 +188,7 @@ export interface Puja {
   packages: { panditOnly: PujaPackage; withSamagri: PujaPackage };
   modes: PujaMode[];
   imageUrl: string;
+  gallery?: string[];
   rating: number;
   reviewsCount: number;
   isPopular: boolean;
@@ -207,11 +208,25 @@ export interface Product {
   itemsIncluded: string[];
   stockQuantity: number;
   imageUrl: string;
+  gallery?: string[];
   badge: string;
   rating: number;
   reviewsCount: number;
   isActive: boolean;
   sortOrder: number;
+  // Astro product fields
+  isAstroProduct?: boolean;
+  astroType?: string;
+  rashi?: string[];
+  planet?: string;
+  deity?: string;
+  origin?: string;
+  labCertified?: boolean;
+  labCertificateUrl?: string;
+  carats?: number;
+  metalOptions?: { name: string; priceDelta: number }[];
+  requiresSankalp?: boolean;
+  wearingVidhi?: { day?: string; time?: string; finger?: string; mantra?: string };
 }
 
 export interface DaySchedule {
@@ -230,6 +245,7 @@ export interface Settings {
   supportPhone: string;
   whatsappNumber: string;
   supportEmail: string;
+  panchangCity: string;
   schedule: DaySchedule[];
   slotIntervalMinutes: 30 | 60;
   bufferMinutes: number;
@@ -244,7 +260,7 @@ export interface Settings {
   allowPayLater: boolean;
   allowCod: boolean;
   userCancelHours: number;
-  auth?: { emailLogin: boolean; smsLogin: boolean; passwordLogin: boolean };
+  auth?: { emailLogin: boolean; smsLogin: boolean; passwordLogin: boolean; googleLogin?: boolean };
 }
 
 export interface HomeSettings {
@@ -261,7 +277,29 @@ export interface HomeSettings {
     sunset: string;
     note: string;
   };
-  sections: { popularPujas: boolean; kits: boolean; kundli: boolean; pandit: boolean; japa: boolean };
+  sections: {
+    popularPujas: boolean;
+    kits: boolean;
+    kundli: boolean;
+    pandit: boolean;
+    japa: boolean;
+    banners?: boolean;
+    panchang?: boolean;
+    quickActions?: boolean;
+    nextBooking?: boolean;
+    vrat?: boolean;
+    geeta?: boolean;
+    testimonials?: boolean;
+    support?: boolean;
+  };
+  sectionOrder: string[];
+  quickActions: { id: string; enabled: boolean }[];
+  pandit: { photoUrl: string; languages: string[]; specialities: string[]; quote: string; showStats: boolean; stats: { label: string; value: string }[] };
+  testimonials: { id?: string; name: string; city: string; puja: string; rating: number; text: string }[];
+  festivals: { date: string; name: string; nameHindi: string; pujaSlug: string }[];
+  images: { key: string; url: string }[];
+  geeta: { chapter: number; verse: number; sanskrit: string; hindi: string; lesson: string };
+  rashifal: { date: string; items: { rashi: string; prediction: string; luckyColor: string; luckyNumber: string; remedy: string }[] };
 }
 
 export type BannerTarget = 'NONE' | 'PUJAS' | 'PUJA' | 'STORE' | 'KUNDLI' | 'APPOINTMENT';
@@ -280,23 +318,25 @@ export interface Banner {
   sortOrder: number;
 }
 
-export interface PanchangData {
-  date: string;
-  vikramSamvat: string;
-  shakaSamvat: string;
+export interface PanchangWords {
+  city: string;
   month: string;
   paksha: string;
   tithi: string;
   nakshatra: string;
   yoga: string;
   karana: string;
+}
+
+export interface PanchangData extends PanchangWords {
+  date: string;
+  en: PanchangWords;
   abhijitMuhurat: string;
-  isAbhijitActiveNow: boolean;
   rahuKaal: string;
   sunrise: string;
   sunset: string;
   moonrise: string;
-  auspiciousMessage: string;
+  note: string;
 }
 
 export interface Stats {
@@ -306,6 +346,7 @@ export interface Stats {
   upcomingBookings: number;
   openOrders: number;
   openKundli: number;
+  openChats: number;
   totalUsers: number;
   newUsersThisMonth: number;
   activeUsers?: number;
@@ -359,6 +400,33 @@ export interface UserDetail {
   kundli: KundliRequest[];
 }
 
+export interface PanditThreadItem {
+  userId: string;
+  name: string;
+  phone: string;
+  city: string;
+  lastText: string;
+  lastSender: 'USER' | 'PANDIT';
+  lastAt: string;
+  unread: number;
+}
+
+export interface PanditThreadDetail {
+  devotee: {
+    id: string;
+    name: string;
+    phone: string;
+    email: string;
+    city: string;
+    gotra: string;
+    rashi: string;
+    dateOfBirth: string;
+    timeOfBirth: string;
+    placeOfBirth: string;
+  };
+  messages: { id: string; sender: 'USER' | 'PANDIT'; text: string; imageUrl: string; createdAt: string; readAt: string | null }[];
+}
+
 export interface ChatSessionItem {
   id: string;
   sessionId: string;
@@ -386,6 +454,7 @@ export interface ChatMessageItem {
   remedy?: string;
   action?: { type: string; title?: string; targetId?: string };
   followUps?: string[];
+  userFeedback?: 'helpful' | 'unhelpful' | null;
   createdAt: string;
 }
 
@@ -580,6 +649,7 @@ export interface BroadcastInput {
 }
 
 export interface AuthStatus {
+  google?: { enabled: boolean };
   email: { enabled: boolean; from: string };
   sms: { enabled: boolean; provider: string; balance: { credits?: number; error?: string } | null };
 }

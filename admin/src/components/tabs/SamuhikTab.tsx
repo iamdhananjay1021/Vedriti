@@ -18,6 +18,7 @@ import {
 import { adminApi } from '../../lib/api';
 import type { SamuhikPujaItem, SamuhikBookingItem, SamuhikPujaTier } from '../../lib/types';
 import { Button, Input, Modal, Badge, Spinner } from '../ui';
+import { ImageField } from '../ImageField';
 
 const DEFAULT_TIERS: SamuhikPujaTier[] = [
   { id: 'single', name: 'एकल संकल्प (1 Devotee)', dakshina: 101, maxFamilyMembers: 1, prasadIncluded: false, description: '1 नाम व गोत्र से विशेष आहुति' },
@@ -715,15 +716,7 @@ export function SamuhikTab() {
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[var(--text-primary)]">Banner Image URL</label>
-                <Input
-                  placeholder="https://images.unsplash.com/..."
-                  value={editPuja.imageUrl || ''}
-                  onChange={(e) => setEditPuja({ ...editPuja, imageUrl: e.target.value })}
-                  className="mt-1 text-xs"
-                />
-              </div>
+              <ImageField label="Banner image" value={editPuja.imageUrl || ''} onChange={(url) => setEditPuja({ ...editPuja, imageUrl: url })} />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

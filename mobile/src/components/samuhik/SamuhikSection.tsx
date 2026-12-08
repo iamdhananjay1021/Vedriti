@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  Image,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Image } from 'react-native';
+import { Text } from '../ui/Typography';
 import {
   Flame,
   Calendar,
@@ -72,9 +65,7 @@ export const SamuhikSection: React.FC<Props> = ({ userProfile }) => {
       {/* SECTION HEADER */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <View style={styles.flameIconBox}>
-            <Flame size={18} color="#C65D24" />
-          </View>
+          
           <View>
             <View style={styles.titleBadgeRow}>
               <Text style={styles.title}>सामूहिक महापर्व अनुष्ठान</Text>
@@ -121,10 +112,7 @@ export const SamuhikSection: React.FC<Props> = ({ userProfile }) => {
 
                 {/* Badges on Top of Image */}
                 <View style={styles.imageTopRow}>
-                  <View style={styles.liveFestivalBadge}>
-                    <View style={styles.livePulseDot} />
-                    <Text style={styles.liveFestivalText}>महापर्व अनुष्ठान</Text>
-                  </View>
+                  
                   <View style={styles.startingPricePill}>
                     <Text style={styles.startingPriceText}>₹{minPrice} से प्रारम्भ</Text>
                   </View>
@@ -144,7 +132,7 @@ export const SamuhikSection: React.FC<Props> = ({ userProfile }) => {
                 {/* Deity & Date Strip */}
                 <View style={styles.deityDateRow}>
                   <View style={styles.deityPill}>
-                    <Sparkles size={11} color="#C65D24" />
+                    
                     <Text style={styles.deityPillText}>{p.deity}</Text>
                   </View>
                   <View style={styles.datePill}>
@@ -213,7 +201,7 @@ export const SamuhikSection: React.FC<Props> = ({ userProfile }) => {
                     <Text style={styles.benefitChipText}>संकल्प वीडियो</Text>
                   </View>
                   <View style={styles.benefitChip}>
-                    <ShieldCheck size={11} color="#2563EB" />
+                    
                     <Text style={styles.benefitChipText}>प्रसाद वितरण</Text>
                   </View>
                 </View>

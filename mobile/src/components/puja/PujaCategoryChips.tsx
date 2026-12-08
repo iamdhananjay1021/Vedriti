@@ -1,5 +1,7 @@
 import React from 'react';
-import { ScrollView, Text, TouchableOpacity, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from '../ui/Typography';
+import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
 
 interface PujaCategoryChipsProps {
@@ -8,82 +10,37 @@ interface PujaCategoryChipsProps {
   onSelectCategory: (category: string) => void;
 }
 
-export const PujaCategoryChips: React.FC<PujaCategoryChipsProps> = ({
-  categories,
-  selectedCategory,
-  onSelectCategory,
-}) => {
+export const PujaCategoryChips: React.FC<PujaCategoryChipsProps> = ({ categories, selectedCategory, onSelectCategory }) => {
+  const { language } = useLanguage();
+
   return (
-    <View style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {categories.map((category) => {
-          const isSelected = selectedCategory === category;
-          return (
-            <TouchableOpacity
-              key={category}
-              onPress={() => onSelectCategory(category)}
-              activeOpacity={0.75}
-              style={[
-                styles.chip,
-                isSelected ? styles.activeChip : styles.inactiveChip,
-              ]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${category} filter`}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  isSelected ? styles.activeChipText : styles.inactiveChipText,
-                ]}
-              >
-                {category}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.content}>
+      {categories.map((category) => {
+        const selected = selectedCategory === category;
+        const label = category === 'All Pujas' ? (language === 'hi' ? 'सभी' : 'All') : category;
+        return (
+          <TouchableOpacity
+            key={category}
+            onPress={() => onSelectCategory(category)}
+            activeOpacity={0.8}
+            style={[styles.chip, selected && styles.active]}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            accessibilityLabel={`${category} filter`}
+          >
+            <Text style={[styles.text, selected && styles.activeText]}>{label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: 10,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 2,
-  },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 16,
-    marginRight: 8,
-    borderWidth: 1,
-  },
-  activeChip: {
-    backgroundColor: THEME.colors.primarySaffron,
-    borderColor: THEME.colors.primarySaffron,
-  },
-  inactiveChip: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EFE7DD',
-  },
-  chipText: {
-    fontSize: 11.5,
-    letterSpacing: 0.1,
-  },
-  activeChipText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  inactiveChipText: {
-    color: THEME.colors.heading,
-    fontWeight: '600',
-  },
+  scroll: { marginBottom: 16 },
+  content: { paddingHorizontal: 16, gap: 8 },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#FFFFFF' },
+  active: { backgroundColor: '#F4693A' },
+  text: { fontSize: 13, fontWeight: '600', color: THEME.colors.heading },
+  activeText: { color: '#FFFFFF', fontWeight: '800' },
 });

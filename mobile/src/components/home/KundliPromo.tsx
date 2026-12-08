@@ -1,31 +1,35 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowRight, ScrollText } from 'lucide-react-native';
-import { RADIUS, SPACE } from '../../constants/ui';
+import { ArrowUpRight, Orbit } from 'lucide-react-native';
+import { Text } from '../ui/Typography';
+import { SPACE } from '../../constants/ui';
+import { useLanguage } from '../../context/LanguageContext';
 
-export const KundliPromo: React.FC<{ onPress: () => void }> = ({ onPress }) => (
-  <View style={styles.wrap}>
-    <TouchableOpacity activeOpacity={0.92} onPress={onPress} accessibilityRole="button" accessibilityLabel="Send kundli details to Pandit Ji">
-      <LinearGradient colors={['#4A2C8F', '#2E1A63']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-        <View style={styles.icon}>
-          <ScrollText size={26} color="#EDE7FF" />
-        </View>
-        <View style={styles.text}>
-          <Text style={styles.title}>Get your kundli reviewed</Text>
-          <Text style={styles.subtitle}>Send your birth details. Pandit Ji replies with analysis and remedies in the app.</Text>
-        </View>
-        <ArrowRight size={20} color="#EDE7FF" />
-      </LinearGradient>
-    </TouchableOpacity>
-  </View>
-);
+export const KundliPromo: React.FC<{ onPress: () => void }> = ({ onPress }) => {
+  const { language } = useLanguage();
+  const title = language === 'hi' ? 'अपनी कुंडली दिखाएँ' : 'Get your kundli reviewed';
+  return (
+    <View style={styles.wrap}>
+      <TouchableOpacity activeOpacity={0.92} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}>
+        <LinearGradient colors={['#FFB347', '#FF7A45', '#F2546A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+          <View style={styles.ghost}>
+            <Orbit size={170} color="rgba(255,255,255,0.14)" strokeWidth={1} />
+          </View>
+          <Text style={styles.title}>{title}</Text>
+          <View style={styles.go}>
+            <ArrowUpRight size={22} color="#E8590C" strokeWidth={2.6} />
+          </View>
+        </LinearGradient>
+      </TouchableOpacity>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: SPACE.lg },
-  card: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, borderRadius: RADIUS.lg, padding: SPACE.lg },
-  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1 },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  subtitle: { color: 'rgba(237,231,255,0.85)', fontSize: 12.5, lineHeight: 17, marginTop: 3 },
+  card: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.md, minHeight: 132, borderRadius: 30, padding: 20, overflow: 'hidden' },
+  ghost: { position: 'absolute', right: -30, top: -40 },
+  title: { flex: 1, color: '#FFFFFF', fontSize: 25, lineHeight: 31, fontWeight: '800', letterSpacing: -0.5 },
+  go: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

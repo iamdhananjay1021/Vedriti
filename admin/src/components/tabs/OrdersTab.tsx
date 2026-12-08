@@ -395,6 +395,8 @@ function OrderDetail({
  * Styled with native print CSS for 1-click clean thermal or A4 printing
  */
 function PrintShippingSlipModal({ order, onClose }: { order: Order; onClose: () => void }) {
+  const settingsFetcher = useCallback(() => adminApi.settings(), []);
+  const { data: business } = useLoader(settingsFetcher);
   const handlePrint = () => {
     window.print();
   };
@@ -429,7 +431,9 @@ function PrintShippingSlipModal({ order, onClose }: { order: Order; onClose: () 
               <div>
                 <h1 className="text-2xl font-black tracking-tight uppercase">VedRit Vedic Sanctum</h1>
                 <p className="text-xs font-medium text-slate-600">Pure Sacred Puja Samagri & Temple Kits</p>
-                <p className="text-[11px] text-slate-500">Kashi Vishwanath Corridor, Varanasi • contact@vedrit.in</p>
+                <p className="text-[11px] text-slate-500">
+                  {[business?.templeAddress, business?.supportPhone, business?.supportEmail].filter(Boolean).join(' • ')}
+                </p>
               </div>
             </div>
 

@@ -1,82 +1,47 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAwareScrollView } from '../components/ui/KeyboardAwareScrollView';
-import { Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import {
-  CheckCircle2,
-  Compass,
-  HeartHandshake,
-  Languages,
-  Lock,
-  MessageCircleQuestion,
-  ShieldAlert,
-  UserCheck,
-  Sparkles,
-  ChevronRight,
-  History,
-  Info,
-} from 'lucide-react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/ui/Typography';
+import { ArrowRight, Check, ChevronRight, ClipboardList, Compass, Gem, HeartHandshake, MessageCircle, MessageCircleQuestion, MessagesSquare, Phone, ShieldAlert, UserRound } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AppBackground } from '../components/common/AppBackground';
-import { AppHeader } from '../components/common/AppHeader';
-import { Button, Card, Chips, DateField, Field, SectionTitle } from '../components/ui';
+import { AppHeader, ScreenHeader } from '../components/common/AppHeader';
+import { KundliChartArt } from '../components/kundli/KundliChartArt';
+import { useContact } from '../hooks/useContact';
+import { usePanditChat } from '../context/PanditChatContext';
+import { Button, Chips, DateField, Field } from '../components/ui';
 import { THEME } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useAppData } from '../context/AppDataContext';
+import { useLanguage } from '../context/LanguageContext';
+import { useArt } from '../constants/artwork';
 import { api } from '../services/api';
 import { openPayment } from '../services/payment';
 import type { Gender, KundliPerson, KundliRequest, KundliType } from '../types/api';
-import { isValidPhone, KUNDLI_TYPE_LABELS, localPhone, rupees } from '../utils/format';
+import { isValidPhone, localPhone, rupees } from '../utils/format';
+import { StepProgress } from '../components/common/StepProgress';
+import { SwipeBack } from '../components/common/SwipeBack';
 
 interface KundliScreenProps {
   onViewRequests: () => void;
   onNotificationPress?: () => void;
+  onNavigateStore?: () => void;
 }
 
-const TYPES: { type: KundliType; icon: any; title: string; hint: string }[] = [
-  {
-    type: 'JANAM_KUNDLI',
-    icon: Compass,
-    title: 'जन्म कुंडली विश्लेषण',
-    hint: 'लग्न, राशि, ग्रह स्थिति व सटीक वैदिक उपाय',
-  },
-  {
-    type: 'GUNA_MILAN',
-    icon: HeartHandshake,
-    title: 'गुण मिलान (विवाह कुंडली)',
-    hint: '36 गुण मिलान, नाड़ी दोष व वैवाहिक मार्गदर्शन',
-  },
-  {
-    type: 'DOSHA_NIVARAN',
-    icon: ShieldAlert,
-    title: 'दोष निवारण व शांति',
-    hint: 'मंगल, कालसर्प, पितृ दोष व साढ़ेसाती का प्रभाव',
-  },
-  {
-    type: 'GENERAL_QUERY',
-    icon: MessageCircleQuestion,
-    title: 'ज्योतिष प्रश्न परामर्श',
-    hint: 'करियर, व्यापार, स्वास्थ्य या संपत्ति पर प्रश्न',
-  },
+const TYPES: { type: KundliType; icon: typeof Compass; en: string; hi: string; enHint: string; hiHint: string }[] = [
+  { type: 'JANAM_KUNDLI', icon: Compass, en: 'Janam Kundli', hi: 'जन्म कुंडली', enHint: 'Lagna, rashi, planets and remedies', hiHint: 'लग्न, राशि, ग्रह स्थिति व उपाय' },
+  { type: 'GUNA_MILAN', icon: HeartHandshake, en: 'Guna Milan', hi: 'गुण मिलान', enHint: '36 gunas, nadi dosha and marriage guidance', hiHint: '36 गुण, नाड़ी दोष व वैवाहिक मार्गदर्शन' },
+  { type: 'DOSHA_NIVARAN', icon: ShieldAlert, en: 'Dosha Nivaran', hi: 'दोष निवारण', enHint: 'Mangal, Kaal Sarp, Pitru dosha and Sade Sati', hiHint: 'मंगल, कालसर्प, पितृ दोष व साढ़ेसाती' },
+  { type: 'GENERAL_QUERY', icon: MessageCircleQuestion, en: 'Ask a question', hi: 'प्रश्न पूछें', enHint: 'Career, business, health or property', hiHint: 'करियर, व्यापार, स्वास्थ्य या संपत्ति' },
 ];
 
-const TRUST = [
-  { icon: UserCheck, label: 'आचार्य द्वारा व्यक्तिगत अध्ययन' },
-  { icon: Lock, label: '100% गोपनीय' },
-  { icon: Languages, label: 'हिंदी / English' },
+const DOSHAS = [
+  { value: 'मंगल दोष', en: 'Mangal dosha' },
+  { value: 'कालसर्प दोष', en: 'Kaal Sarp dosha' },
+  { value: 'पितृ दोष', en: 'Pitru dosha' },
+  { value: 'शनि साढ़े साती', en: 'Shani Sade Sati' },
+  { value: 'ग्रह पीड़ा / अन्य', en: 'Other' },
 ];
-
-const StepHeader: React.FC<{ n: number; title: string; subtitle?: string }> = ({ n, title, subtitle }) => (
-  <View style={styles.stepHeader}>
-    <View style={styles.stepBadge}>
-      <Text style={styles.stepBadgeText}>{n}</Text>
-    </View>
-    <View style={styles.flex}>
-      <Text style={styles.stepTitle}>{title}</Text>
-      {subtitle ? <Text style={styles.stepSub}>{subtitle}</Text> : null}
-    </View>
-  </View>
-);
-
-const DOSHAS = ['मंगल दोष', 'कालसर्प दोष', 'पितृ दोष', 'शनि साढ़े साती', 'ग्रह पीड़ा / अन्य'];
 
 const emptyPerson = (): KundliPerson => ({
   fullName: '',
@@ -96,74 +61,101 @@ const PersonForm: React.FC<{
   errors: Errors;
   prefix: string;
 }> = ({ title, value, onChange, errors, prefix }) => {
+  const hi = useLanguage().language === 'hi';
   const set = <K extends keyof KundliPerson>(key: K) => (v: KundliPerson[K]) => onChange({ ...value, [key]: v });
+  const genders: { value: Gender; label: string }[] = [
+    { value: 'MALE', label: hi ? 'पुरुष' : 'Male' },
+    { value: 'FEMALE', label: hi ? 'महिला' : 'Female' },
+    { value: 'OTHER', label: hi ? 'अन्य' : 'Other' },
+  ];
+  const bride = prefix === 'partner';
+
   return (
-    <View style={styles.personFormBlock}>
-      <SectionTitle title={title} />
-      <Field
-        label="पूरा नाम (Full Name)"
-        required
-        value={value.fullName}
-        onChangeText={set('fullName')}
-        placeholder="उदा. अमित शर्मा"
-        error={errors[`${prefix}.fullName`]}
-      />
-      <Chips
-        label="लिंग (Gender)"
-        value={value.gender}
-        onChange={(g) => set('gender')(g as Gender)}
-        options={[
-          { value: 'MALE', label: 'पुरुष (Male)' },
-          { value: 'FEMALE', label: 'महिला (Female)' },
-          { value: 'OTHER', label: 'अन्य' },
-        ]}
-      />
-      <DateField
-        label="जन्म तिथि (Date of Birth)"
-        required
-        value={value.dateOfBirth}
-        onChange={set('dateOfBirth')}
-        error={errors[`${prefix}.dateOfBirth`]}
-        maximumDate={new Date()}
-        minimumDate={new Date(1920, 0, 1)}
-      />
-      {!value.timeUnknown ? (
-        <DateField
-          label="जन्म समय (Time of Birth)"
-          required
-          mode="time"
-          value={value.timeOfBirth}
-          onChange={set('timeOfBirth')}
-          error={errors[`${prefix}.timeOfBirth`]}
-        />
-      ) : null}
-      <View style={styles.switchRow}>
-        <View style={styles.flex}>
-          <Text style={styles.switchLabel}>सटीक जन्म समय ज्ञात नहीं है</Text>
-          <Text style={styles.switchSub}>पंडित जी जन्म तिथि व चंद्र कुंडली से अध्ययन करेंगे</Text>
+    <View style={styles.person}>
+      <LinearGradient colors={bride ? ['#FF7A93', '#E8416B'] : ['#FF9F43', '#F76B1C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.personHead}>
+        <View style={styles.personIcon}>
+          <UserRound size={20} color={bride ? '#E8416B' : '#F76B1C'} strokeWidth={2.4} />
         </View>
-        <Switch
-          value={value.timeUnknown}
-          onValueChange={(v) => onChange({ ...value, timeUnknown: v, timeOfBirth: v ? '' : value.timeOfBirth })}
-          trackColor={{ true: THEME.colors.primarySaffron, false: '#E2D8CC' }}
-          thumbColor="#FFFFFF"
+        <Text style={styles.personTitle}>{title}</Text>
+      </LinearGradient>
+
+      <View style={styles.personBody}>
+        <Field label={hi ? 'पूरा नाम' : 'Full name'} required value={value.fullName} onChangeText={set('fullName')} error={errors[`${prefix}.fullName`]} />
+
+        <Text style={styles.label}>{hi ? 'लिंग' : 'Gender'}</Text>
+        <View style={styles.genders}>
+          {genders.map((g) => {
+            const active = value.gender === g.value;
+            return (
+              <TouchableOpacity
+                key={g.value}
+                style={[styles.gender, active && styles.genderActive]}
+                onPress={() => set('gender')(g.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.genderText, active && styles.genderTextActive]}>{g.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={styles.split}>
+          <View style={styles.flex}>
+            <DateField
+              label={hi ? 'जन्म तिथि' : 'Birth date'}
+              required
+              value={value.dateOfBirth}
+              onChange={set('dateOfBirth')}
+              error={errors[`${prefix}.dateOfBirth`]}
+              maximumDate={new Date()}
+              minimumDate={new Date(1920, 0, 1)}
+              placeholder={hi ? 'चुनें' : 'Select'}
+            />
+          </View>
+          {!value.timeUnknown ? (
+            <View style={styles.flex}>
+              <DateField
+                label={hi ? 'जन्म समय' : 'Birth time'}
+                required
+                mode="time"
+                value={value.timeOfBirth}
+                onChange={set('timeOfBirth')}
+                error={errors[`${prefix}.timeOfBirth`]}
+                placeholder={hi ? 'चुनें' : 'Select'}
+              />
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>{hi ? 'जन्म समय पता नहीं' : "I don't know the birth time"}</Text>
+          <Switch
+            value={value.timeUnknown}
+            onValueChange={(v) => onChange({ ...value, timeUnknown: v, timeOfBirth: v ? '' : value.timeOfBirth })}
+            trackColor={{ true: '#F4693A', false: '#E2D8CC' }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <Field
+          label={hi ? 'जन्म स्थान' : 'Place of birth'}
+          required
+          value={value.placeOfBirth}
+          onChangeText={set('placeOfBirth')}
+          placeholder={hi ? 'शहर, राज्य' : 'City, state'}
+          error={errors[`${prefix}.placeOfBirth`]}
         />
       </View>
-      <Field
-        label="जन्म स्थान (Place of Birth)"
-        required
-        value={value.placeOfBirth}
-        onChangeText={set('placeOfBirth')}
-        placeholder="शहर, राज्य (उदा. वाराणसी, उत्तर प्रदेश)"
-        error={errors[`${prefix}.placeOfBirth`]}
-      />
     </View>
   );
 };
 
-export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNotificationPress }) => {
+export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNotificationPress, onNavigateStore }) => {
   const { user } = useAuth();
   const { settings } = useAppData();
+  const hi = useLanguage().language === 'hi';
+  const art = useArt();
   const [type, setType] = useState<KundliType>('JANAM_KUNDLI');
   const [primary, setPrimary] = useState<KundliPerson>(emptyPerson());
   const [partner, setPartner] = useState<KundliPerson>({ ...emptyPerson(), gender: 'FEMALE' });
@@ -176,8 +168,13 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<KundliRequest | null>(null);
   const [paid, setPaid] = useState(false);
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const contact = useContact();
+  const { openChat } = usePanditChat();
 
   const fee = settings?.kundliFees?.[type] ?? 0;
+  const selectedType = TYPES.find((x) => x.type === type) ?? TYPES[0];
+  const panditName = settings?.panditName || (hi ? 'पंडित जी' : 'Pandit Ji');
   const canUseMine = Boolean(user?.dateOfBirth && user?.placeOfBirth);
 
   const fillMine = () => {
@@ -193,10 +190,10 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
   };
 
   const validatePerson = (p: KundliPerson, prefix: string, next: Errors) => {
-    if (p.fullName.trim().length < 2) next[`${prefix}.fullName`] = 'पूरा नाम दर्ज करें';
-    if (!p.dateOfBirth) next[`${prefix}.dateOfBirth`] = 'जन्म तिथि चुनें';
-    if (!p.timeUnknown && !p.timeOfBirth) next[`${prefix}.timeOfBirth`] = 'जन्म समय दर्ज करें या अज्ञात चुनें';
-    if (p.placeOfBirth.trim().length < 2) next[`${prefix}.placeOfBirth`] = 'जन्म स्थान दर्ज करें';
+    if (p.fullName.trim().length < 2) next[`${prefix}.fullName`] = hi ? 'पूरा नाम दर्ज करें' : 'Enter the full name';
+    if (!p.dateOfBirth) next[`${prefix}.dateOfBirth`] = hi ? 'जन्म तिथि चुनें' : 'Select the date of birth';
+    if (!p.timeUnknown && !p.timeOfBirth) next[`${prefix}.timeOfBirth`] = hi ? 'जन्म समय चुनें' : 'Select the birth time';
+    if (p.placeOfBirth.trim().length < 2) next[`${prefix}.placeOfBirth`] = hi ? 'जन्म स्थान दर्ज करें' : 'Enter the place of birth';
   };
 
   const fullQuestions = useMemo(() => {
@@ -211,12 +208,12 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
     validatePerson(primary, 'primary', next);
     if (type === 'GUNA_MILAN') validatePerson(partner, 'partner', next);
     if (type === 'GENERAL_QUERY' && questions.trim().length < 5) {
-      next.questions = 'कृपया अपना प्रश्न कम से कम 5 अक्षरों में लिखें';
+      next.questions = hi ? 'अपना प्रश्न लिखें' : 'Write your question';
     }
-    if (!isValidPhone(phone)) next.phone = 'मान्य 10 अंकों का मोबाइल नंबर दर्ज करें';
+    if (!isValidPhone(phone)) next.phone = hi ? '10 अंकों का मोबाइल नंबर दर्ज करें' : 'Enter a valid 10-digit mobile number';
     setErrors(next);
     if (Object.keys(next).length) {
-      Alert.alert('विवरण अधूरा है', 'कृपया लाल रंग में हाइलाइट किए गए फ़ील्ड भरें।');
+      Alert.alert(hi ? 'विवरण अधूरा है' : 'Details missing', hi ? 'लाल रंग वाले फ़ील्ड भरें।' : 'Fill the fields marked in red.');
       return;
     }
     setSubmitting(true);
@@ -247,7 +244,7 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
         setPaid(await openPayment(created.paymentUrl, 'kundli', created.requestId));
       }
     } catch (e: any) {
-      Alert.alert('अनुरोध भेजने में त्रुटि', e.message);
+      Alert.alert(hi ? 'अनुरोध नहीं भेजा जा सका' : 'Could not send the request', e.message);
     } finally {
       setSubmitting(false);
     }
@@ -260,7 +257,40 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
     setQuestions('');
     setDoshas([]);
     setErrors({});
+    setStep(0);
   };
+
+  const open = (next: KundliType) => {
+    setType(next);
+    setErrors({});
+    setStep(1);
+  };
+
+  const goBack = () => {
+    if (submitted) reset();
+    else setStep((current) => (current === 2 ? 1 : 0));
+  };
+
+  const goNext = () => {
+    const next: Errors = {};
+    validatePerson(primary, 'primary', next);
+    if (type === 'GUNA_MILAN') validatePerson(partner, 'partner', next);
+    setErrors(next);
+    if (Object.keys(next).length) {
+      Alert.alert(hi ? 'विवरण अधूरा है' : 'Details missing', hi ? 'लाल रंग वाले फ़ील्ड भरें।' : 'Fill the fields marked in red.');
+      return;
+    }
+    setStep(2);
+  };
+
+  useEffect(() => {
+    if (!step && !submitted) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
+    return () => subscription.remove();
+  });
 
   const payPending = async () => {
     if (!submitted) return;
@@ -269,706 +299,335 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
       const url = submitted.paymentUrl || (await api.payNow('kundli', submitted.requestId)).paymentUrl;
       setPaid(await openPayment(url, 'kundli', submitted.requestId));
     } catch (e: any) {
-      Alert.alert('भुगतान', e.message);
+      Alert.alert(hi ? 'भुगतान' : 'Payment', e.message);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const unpaid = submitted?.paymentMethod === 'ONLINE' && !paid;
+  const priceLabel = (value?: number) => (value === undefined ? '' : value ? rupees(value) : hi ? 'निःशुल्क' : 'Free');
+  const experience = settings?.experienceYears
+    ? hi ? `${settings.experienceYears}+ वर्ष अनुभव` : `${settings.experienceYears}+ years experience`
+    : '';
+  const howItWorks = hi ? ['सेवा चुनें', 'जन्म विवरण दें', 'उत्तर पाएँ'] : ['Pick a service', 'Share birth details', 'Get your reply'];
+
+  if (submitted) {
+    return (
+      <AppBackground variant="golden">
+        <ScreenHeader title={hi ? 'कुंडली' : 'Kundli'} onBack={goBack} />
+        <View style={styles.successWrap}>
+          <View style={styles.success}>
+            <View style={styles.successIcon}>
+              <Check size={34} color="#FFFFFF" strokeWidth={3} />
+            </View>
+            <Text style={styles.successTitle}>{hi ? 'अनुरोध मिल गया' : 'Request received'}</Text>
+            <Text style={styles.successId}>#{submitted.requestId}</Text>
+            <Text style={styles.successText}>
+              {unpaid
+                ? hi ? 'अध्ययन शुरू करने के लिए भुगतान पूरा करें।' : 'Complete the payment to start the review.'
+                : hi ? 'पंडित जी का उत्तर ऐप में मिलेगा।' : "Pandit Ji's reply will appear in the app."}
+            </Text>
+            {unpaid ? (
+              <Button title={`${hi ? 'भुगतान करें' : 'Pay'} • ${rupees(submitted.amount)}`} onPress={payPending} loading={submitting} style={styles.full} />
+            ) : null}
+            <Button title={hi ? 'मेरे अनुरोध' : 'My requests'} variant="outline" onPress={onViewRequests} style={styles.full} />
+            <Button title={hi ? 'नया अनुरोध' : 'New request'} variant="ghost" onPress={reset} style={styles.full} />
+          </View>
+        </View>
+      </AppBackground>
+    );
+  }
+
+  if (!step) {
+    return (
+      <AppBackground variant="golden">
+        <AppHeader title={hi ? 'कुंडली' : 'Kundli'} onNotificationPress={onNotificationPress} />
+        <KeyboardAwareScrollView key="home" style={styles.flex} contentContainerStyle={styles.content}>
+          <LinearGradient colors={['#FFA23A', '#F76B3C', '#EE4F6B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <View style={styles.heroArt}>
+              <KundliChartArt size={150} color="rgba(255,205,130,0.55)" />
+            </View>
+            <Text style={styles.heroTitle}>{hi ? 'अपनी कुंडली\nदिखाएँ' : 'Get your\nkundli read'}</Text>
+            <TouchableOpacity style={styles.heroButton} onPress={() => open('JANAM_KUNDLI')} activeOpacity={0.88} accessibilityRole="button">
+              <Text style={styles.heroButtonText}>{hi ? 'शुरू करें' : 'Start now'}</Text>
+              <ArrowRight size={18} color="#C2410C" strokeWidth={2.6} />
+            </TouchableOpacity>
+          </LinearGradient>
+
+          <View style={styles.pandit}>
+            <View style={styles.avatar}>
+              <Text style={styles.om}>ॐ</Text>
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.panditName} numberOfLines={1}>{panditName}</Text>
+              {experience ? <Text style={styles.panditMeta}>{experience}</Text> : settings?.panditTitle ? <Text style={styles.panditMeta} numberOfLines={1}>{settings.panditTitle}</Text> : null}
+            </View>
+            <TouchableOpacity style={[styles.contact, styles.liveChat]} onPress={openChat} accessibilityRole="button" accessibilityLabel="Live chat">
+              <MessagesSquare size={19} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.contact} onPress={contact.call} accessibilityRole="button" accessibilityLabel="Call">
+              <Phone size={19} color={THEME.colors.deepTerracotta} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.contact, styles.whatsApp]}
+              onPress={() => contact.chat('Pranam Pandit Ji, I have a question about my kundli.')}
+              accessibilityRole="button"
+              accessibilityLabel="WhatsApp"
+            >
+              <MessageCircle size={19} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.heading}>{hi ? 'सेवाएँ' : 'Services'}</Text>
+          {TYPES.map((item) => {
+            return (
+              <TouchableOpacity key={item.type} style={styles.service} onPress={() => open(item.type)} activeOpacity={0.9} accessibilityRole="button">
+                <View style={styles.serviceIcon}>
+                  <Image source={art(`kundli.${item.type.toLowerCase().replace(/_/g, '-')}`)} style={styles.serviceImage} resizeMode="cover" />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.serviceTitle}>{hi ? item.hi : item.en}</Text>
+                  <Text style={styles.serviceHint} numberOfLines={2}>{hi ? item.hiHint : item.enHint}</Text>
+                  <View style={styles.serviceFooter}>
+                    <Text style={styles.servicePrice}>{priceLabel(settings?.kundliFees?.[item.type])}</Text>
+                    <View style={styles.select}>
+                      <Text style={styles.selectText}>{hi ? 'चुनें' : 'Select'}</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+
+          <Text style={styles.heading}>{hi ? 'कैसे होगा' : 'How it works'}</Text>
+          <View style={styles.how}>
+            {howItWorks.map((label, index) => (
+              <View key={label} style={styles.howItem}>
+                <View style={styles.howNumber}>
+                  <Text style={styles.howNumberText}>{index + 1}</Text>
+                </View>
+                <Text style={styles.howText}>{label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.links}>
+            <TouchableOpacity style={styles.link} onPress={onViewRequests} accessibilityRole="button">
+              <ClipboardList size={20} color={THEME.colors.deepTerracotta} />
+              <Text style={styles.linkText}>{hi ? 'मेरे अनुरोध' : 'My requests'}</Text>
+              <ChevronRight size={20} color={THEME.colors.mutedText} />
+            </TouchableOpacity>
+            {onNavigateStore ? (
+              <TouchableOpacity style={[styles.link, styles.linkBorder]} onPress={onNavigateStore} accessibilityRole="button">
+                <Gem size={20} color={THEME.colors.deepTerracotta} />
+                <Text style={styles.linkText}>{hi ? 'रत्न व रुद्राक्ष' : 'Gemstones and rudraksha'}</Text>
+                <ChevronRight size={20} color={THEME.colors.mutedText} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <View style={styles.spacer} />
+        </KeyboardAwareScrollView>
+      </AppBackground>
+    );
+  }
+
   return (
     <AppBackground variant="golden">
-      <AppHeader
-        title="कुंडली एवं ज्योतिष"
-        subtitle="आचार्य जी द्वारा जन्मपत्री परामर्श"
-        onNotificationPress={onNotificationPress}
-      />
-      <View style={styles.flex}>
-        <KeyboardAwareScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {submitted ? (
-            <Card style={styles.success}>
-              <View style={styles.successIconCircle}>
-                <CheckCircle2 size={36} color="#15803D" />
-              </View>
-              <Text style={styles.successTitle}>विवरण आचार्य जी को प्राप्त हुआ</Text>
-              <View style={styles.requestIdBadge}>
-                <Text style={styles.requestIdText}>अनुरोध संख्या: #{submitted.requestId}</Text>
-              </View>
-              <Text style={styles.successText}>
-                {submitted.paymentMethod === 'ONLINE' && !paid
-                  ? 'कृपया दक्षिणा भुगतान पूर्ण करें ताकि आचार्य जी आपकी जन्मपत्री का अध्ययन शुरू कर सकें।'
-                  : 'आचार्य जी आपकी जन्मपत्री का गहन अध्ययन कर ऐप में उपाय व फलादेश भेजेंगे। आवश्यकता होने पर आपको कॉल भी किया जाएगा।'}
-              </Text>
-              {submitted.paymentMethod === 'ONLINE' && !paid ? (
-                <Button
-                  title={`दक्षिणा दें • ${rupees(submitted.amount)}`}
-                  onPress={payPending}
-                  loading={submitting}
-                  style={styles.full}
-                />
-              ) : null}
-              <Button
-                title="मेरे पिछले परामर्श देखें"
-                variant="outline"
-                onPress={onViewRequests}
-                style={styles.full}
-              />
-              <Button title="नया परामर्श भेजें" variant="ghost" onPress={reset} style={styles.full} />
-            </Card>
-          ) : (
-            <>
-              {/* TOP SACRED BANNER / TRUST INTRO */}
-              <View style={styles.heroCard}>
-                <View style={styles.heroTopRow}>
-                  <View style={styles.heroAvatar}>
-                    <Text style={styles.heroOm}>ॐ</Text>
-                  </View>
-                  <View style={styles.flex}>
-                    <Text style={styles.heroTitle}>वैदिक जन्मपत्री परामर्श</Text>
-                    <Text style={styles.heroSub}>आचार्य रजनीश शर्मा जी द्वारा सटीक फलादेश</Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={onViewRequests}
-                    style={styles.historyBtn}
-                    activeOpacity={0.8}
-                  >
-                    <History size={14} color="#C65D24" />
-                    <Text style={styles.historyBtnText}>इतिहास</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Trust Badges Row */}
-                <View style={styles.trustRow}>
-                  {TRUST.map(({ icon: Icon, label }) => (
-                    <View key={label} style={styles.trustPill}>
-                      <Icon size={12} color="#C65D24" />
-                      <Text style={styles.trustText}>{label}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-
-              {/* STEP 1: CHOOSE CONSULTATION */}
-              <StepHeader
-                n={1}
-                title="परामर्श का प्रकार चुनें"
-                subtitle="जिस विषय पर मार्गदर्शन चाहिए, उसका चयन करें"
-              />
-              <View style={styles.typeListContainer}>
-                {TYPES.map(({ type: t, icon: Icon, title: tTitle, hint }, i) => {
-                  const active = t === type;
-                  const tf = settings ? settings.kundliFees[t] : undefined;
-                  return (
-                    <TouchableOpacity
-                      key={t}
-                      onPress={() => setType(t)}
-                      activeOpacity={0.85}
-                      style={[
-                        styles.typeCard,
-                        active && styles.typeCardActive,
-                        i < TYPES.length - 1 && styles.typeCardBorder,
-                      ]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: active }}
-                    >
-                      <View style={[styles.typeIconBox, active && styles.typeIconBoxActive]}>
-                        <Icon size={18} color={active ? '#FFFFFF' : '#C65D24'} />
-                      </View>
-                      <View style={styles.flex}>
-                        <Text style={[styles.typeTitle, active && styles.typeTitleActive]} numberOfLines={1}>
-                          {tTitle}
-                        </Text>
-                        <Text style={styles.typeHint} numberOfLines={2}>
-                          {hint}
-                        </Text>
-                      </View>
-                      <View style={styles.typeRight}>
-                        <Text style={[styles.typeFee, active && styles.typeFeeActive]}>
-                          {tf === undefined ? '' : tf ? rupees(tf) : 'निःशुल्क'}
-                        </Text>
-                        <View style={[styles.radioOuter, active && styles.radioOuterActive]}>
-                          {active ? <View style={styles.radioInner} /> : null}
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* STEP 2: BIRTH DETAILS */}
-              <StepHeader
-                n={2}
-                title="जन्म विवरण"
-                subtitle="सटीक लग्न व ग्रह गणना हेतु शुद्ध समय दर्ज करें"
-              />
-              <View style={styles.formCard}>
-                {canUseMine ? (
-                  <TouchableOpacity onPress={fillMine} style={styles.fillMineBtn} activeOpacity={0.8}>
-                    <Sparkles size={14} color="#C65D24" />
-                    <Text style={styles.fillMineText}>मेरी प्रोफ़ाइल का जन्म विवरण स्वतः भरें</Text>
-                  </TouchableOpacity>
-                ) : null}
-
-                <PersonForm
-                  title={type === 'GUNA_MILAN' ? 'वर (लड़का) का विवरण' : 'आपका जन्म विवरण'}
-                  value={primary}
-                  onChange={setPrimary}
-                  errors={errors}
-                  prefix="primary"
-                />
-
-                {type === 'GUNA_MILAN' ? (
-                  <View style={styles.partnerFormDivider}>
-                    <PersonForm
-                      title="वधू (लड़की) का विवरण"
-                      value={partner}
-                      onChange={setPartner}
-                      errors={errors}
-                      prefix="partner"
-                    />
-                  </View>
-                ) : null}
-              </View>
-
-              {/* DOSHA CHIPS (IF DOSHA NIVARAN SELECTED) */}
+      <SwipeBack onBack={goBack} enter>
+      <ScreenHeader title={hi ? selectedType.hi : selectedType.en} onBack={goBack} />
+      <StepProgress step={step} total={2} />
+      <KeyboardAwareScrollView key={`step${step}`} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {step === 1 ? (
+          <>
+            {canUseMine ? (
+              <TouchableOpacity onPress={fillMine} style={styles.fillMine} activeOpacity={0.85} accessibilityRole="button">
+                <UserRound size={18} color={THEME.colors.deepTerracotta} />
+                <Text style={styles.fillMineText}>{hi ? 'मेरी प्रोफ़ाइल से भरें' : 'Fill from my profile'}</Text>
+              </TouchableOpacity>
+            ) : null}
+            <PersonForm
+              title={type === 'GUNA_MILAN' ? (hi ? 'वर' : 'Groom') : hi ? 'आपका जन्म विवरण' : 'Your birth details'}
+              value={primary}
+              onChange={setPrimary}
+              errors={errors}
+              prefix="primary"
+            />
+            {type === 'GUNA_MILAN' ? (
+              <PersonForm title={hi ? 'वधू' : 'Bride'} value={partner} onChange={setPartner} errors={errors} prefix="partner" />
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Text style={styles.heading}>{hi ? 'प्रश्न व संपर्क' : 'Question and contact'}</Text>
+            <View style={styles.card}>
               {type === 'DOSHA_NIVARAN' ? (
-                <View style={styles.formCard}>
-                  <SectionTitle title="संबंधित दोष या समस्या चुनें" />
-                  <View style={styles.doshaWrap}>
-                    {DOSHAS.map((d) => {
-                      const active = doshas.includes(d);
-                      return (
-                        <TouchableOpacity
-                          key={d}
-                          onPress={() =>
-                            setDoshas((prev) =>
-                              active ? prev.filter((x) => x !== d) : [...prev, d]
-                            )
-                          }
-                          style={[styles.doshaChip, active && styles.doshaChipActive]}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={[styles.doshaChipText, active && styles.doshaChipTextActive]}>
-                            {d}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                <View style={styles.doshas}>
+                  {DOSHAS.map((d) => {
+                    const active = doshas.includes(d.value);
+                    return (
+                      <TouchableOpacity
+                        key={d.value}
+                        onPress={() => setDoshas((prev) => (active ? prev.filter((x) => x !== d.value) : [...prev, d.value]))}
+                        style={[styles.dosha, active && styles.doshaActive]}
+                        activeOpacity={0.8}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: active }}
+                      >
+                        <Text style={[styles.doshaText, active && styles.light]}>{hi ? d.value : d.en}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               ) : null}
-
-              {/* STEP 3: QUESTION & CONTACT */}
-              <StepHeader
-                n={3}
-                title="आपका प्रश्न एवं संपर्क"
-                subtitle="आचार्य जी से पूछने के लिए प्रश्न व उत्तर की भाषा"
+              <Field
+                label={type === 'GENERAL_QUERY' ? (hi ? 'आपका प्रश्न' : 'Your question') : hi ? 'प्रश्न (वैकल्पिक)' : 'Question (optional)'}
+                required={type === 'GENERAL_QUERY'}
+                value={questions}
+                onChangeText={setQuestions}
+                multiline
+                maxLength={1800}
+                style={styles.multiline}
+                error={errors.questions}
               />
-              <View style={styles.formCard}>
-                <Field
-                  label={
-                    type === 'GENERAL_QUERY'
-                      ? 'आपका मुख्य प्रश्न (अनिवार्य)'
-                      : 'आचार्य जी के लिए विशेष प्रश्न (वैकल्पिक)'
-                  }
-                  required={type === 'GENERAL_QUERY'}
-                  value={questions}
-                  onChangeText={setQuestions}
-                  multiline
-                  maxLength={1800}
-                  style={styles.multiline}
-                  error={errors.questions}
-                  placeholder="विवाह, नौकरी, व्यापार, स्वास्थ्य, संपत्ति या किसी विशेष समस्या का विवरण लिखें..."
-                />
-                <Field
-                  label="संपर्क मोबाइल नंबर (Contact Number)"
-                  required
-                  prefix="+91"
-                  value={phone}
-                  onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  placeholder="10 अंकों का मोबाइल नंबर"
-                  error={errors.phone}
-                />
+              <Field
+                label={hi ? 'मोबाइल नंबर' : 'Mobile number'}
+                required
+                prefix="+91"
+                value={phone}
+                onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
+                keyboardType="phone-pad"
+                maxLength={10}
+                error={errors.phone}
+              />
+              <Chips
+                label={hi ? 'उत्तर की भाषा' : 'Reply language'}
+                value={language}
+                onChange={setLanguage}
+                options={[
+                  { value: 'HINDI', label: 'हिंदी' },
+                  { value: 'ENGLISH', label: 'English' },
+                ]}
+              />
+              {fee > 0 && settings?.allowPayLater ? (
                 <Chips
-                  label="परामर्श की भाषा (Language)"
-                  value={language}
-                  onChange={setLanguage}
+                  label={hi ? 'भुगतान' : 'Payment'}
+                  value={paymentMethod}
+                  onChange={setPaymentMethod}
                   options={[
-                    { value: 'HINDI', label: 'हिंदी (Hindi)' },
-                    { value: 'ENGLISH', label: 'English' },
+                    { value: 'ONLINE', label: hi ? 'अभी ऑनलाइन' : 'Pay online now' },
+                    { value: 'PAY_LATER', label: hi ? 'बाद में' : 'Pay later' },
                   ]}
                 />
-                {fee > 0 ? (
-                  <Chips
-                    label="दक्षिणा विकल्प (Payment Option)"
-                    value={paymentMethod}
-                    onChange={setPaymentMethod}
-                    options={[
-                      { value: 'ONLINE', label: `अभी ऑनलाइन दें (${rupees(fee)})` },
-                      ...(settings?.allowPayLater
-                        ? [{ value: 'PAY_LATER' as const, label: 'बाद में दें (Pay Later)' }]
-                        : []),
-                    ]}
-                  />
-                ) : null}
+              ) : null}
+            </View>
+          </>
+        )}
+        <View style={styles.spacer} />
+      </KeyboardAwareScrollView>
+
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.primary, submitting && styles.disabled]}
+          onPress={step === 1 ? goNext : submit}
+          disabled={submitting}
+          activeOpacity={0.88}
+          accessibilityRole="button"
+          accessibilityState={{ busy: submitting }}
+        >
+          <LinearGradient colors={['#FF8A3D', '#F2546A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryFill}>
+          {submitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <>
+              <Text style={styles.primaryText}>
+                {step === 1 ? (hi ? 'आगे बढ़ें' : 'Continue') : hi ? 'भेजें' : 'Send request'}
+              </Text>
+              <View style={styles.primaryPrice}>
+                <Text style={styles.primaryPriceText}>{priceLabel(settings?.kundliFees?.[type])}</Text>
               </View>
-
-              {/* REASSURING SUMMARY BOX */}
-              <View style={styles.summaryBox}>
-                <View style={styles.summaryTop}>
-                  <View style={styles.flex}>
-                    <Text style={styles.summaryLabel}>
-                      {TYPES.find((x) => x.type === type)?.title || KUNDLI_TYPE_LABELS[type]}
-                    </Text>
-                    <Text style={styles.summaryNote}>आचार्य रजनीश शर्मा जी द्वारा व्यक्तिगत अध्ययन</Text>
-                  </View>
-                  <Text style={styles.summaryFee}>{fee > 0 ? rupees(fee) : 'निःशुल्क'}</Text>
-                </View>
-                <View style={styles.summaryDivider} />
-                <View style={styles.privacyRow}>
-                  <Lock size={12} color="#786B60" />
-                  <Text style={styles.privacyText}>
-                    आपकी जन्मपत्री विवरण केवल आचार्य जी के पास 100% सुरक्षित रहता है।
-                  </Text>
-                </View>
-              </View>
-
-              {/* SUBMIT BUTTON */}
-              <Button
-                title="आचार्य जी को विवरण भेजें"
-                onPress={submit}
-                loading={submitting}
-                style={styles.submitBtn}
-              />
-
-              <View style={styles.bottomSpacing} />
+              <ArrowRight size={20} color="#FFFFFF" strokeWidth={2.6} />
             </>
           )}
-        </KeyboardAwareScrollView>
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
+      </SwipeBack>
     </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 16, paddingBottom: 56 },
-
-  // Hero Card
-  heroCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#EBE3D8',
-    marginBottom: 16,
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  heroAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: '#FDF2E9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#F3DCB0',
-  },
-  heroOm: {
-    fontSize: 22,
-    color: '#C65D24',
-    lineHeight: 30,
-  },
-  heroTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  heroSub: {
-    fontSize: 11.5,
-    color: '#786B60',
-    marginTop: 1,
-  },
-  historyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FAF5ED',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#F0E5D4',
-  },
-  historyBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#C65D24',
-  },
-  trustRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#F5EEE6',
-  },
-  trustPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FAF7F2',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#F0E8DE',
-  },
-  trustText: {
-    fontSize: 10.5,
-    fontWeight: '600',
-    color: '#554A41',
-  },
-
-  // Steps
-  stepHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  stepBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#C65D24',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepBadgeText: {
-    color: '#FFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  stepTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  stepSub: {
-    fontSize: 11,
-    color: '#8C7E72',
-    marginTop: 1,
-  },
-
-  // Type Selector
-  typeListContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#EBE3D8',
-    overflow: 'hidden',
-    marginBottom: 16,
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  typeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-  },
-  typeCardBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#F4EFEA',
-  },
-  typeCardActive: {
-    backgroundColor: '#FFF9F4',
-  },
-  typeIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#FAF2EA',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#F5DCB5',
-  },
-  typeIconBoxActive: {
-    backgroundColor: '#C65D24',
-    borderColor: '#C65D24',
-  },
-  typeTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2A170F',
-  },
-  typeTitleActive: {
-    color: '#C65D24',
-    fontWeight: '700',
-  },
-  typeHint: {
-    fontSize: 11,
-    lineHeight: 15,
-    color: '#786B60',
-    marginTop: 2,
-  },
-  typeRight: {
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  typeFee: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#786B60',
-  },
-  typeFeeActive: {
-    color: '#C65D24',
-  },
-  radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: '#D4C8BC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOuterActive: {
-    borderColor: '#C65D24',
-  },
-  radioInner: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: '#C65D24',
-  },
-
-  // Form Card
-  formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#EBE3D8',
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  personFormBlock: {
-    gap: 2,
-  },
-  partnerFormDivider: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F2E8DC',
-  },
-  fillMineBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#FEF3EB',
-    paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#F5DDC7',
-    marginBottom: 12,
-  },
-  fillMineText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#C65D24',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FAF7F2',
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#F0E8DE',
-    marginVertical: 10,
-  },
-  switchLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#2A170F',
-  },
-  switchSub: {
-    fontSize: 10,
-    color: '#786B60',
-    marginTop: 1,
-  },
-
-  // Doshas
-  doshaWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
-  doshaChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E8DED2',
-    backgroundColor: '#FAF7F2',
-  },
-  doshaChipActive: {
-    borderColor: '#C65D24',
-    backgroundColor: '#FEF3EB',
-  },
-  doshaChipText: {
-    fontSize: 12,
-    color: '#554A41',
-    fontWeight: '500',
-  },
-  doshaChipTextActive: {
-    color: '#C65D24',
-    fontWeight: '600',
-  },
-
-  multiline: {
-    minHeight: 85,
-    textAlignVertical: 'top',
-  },
-
-  // Summary Box
-  summaryBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#EBE3D8',
-    padding: 14,
-    marginBottom: 14,
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  summaryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  summaryLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  summaryNote: {
-    fontSize: 11,
-    color: '#786B60',
-    marginTop: 2,
-  },
-  summaryFee: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#C65D24',
-  },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: '#F3EADB',
-    marginVertical: 10,
-  },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  privacyText: {
-    fontSize: 11,
-    color: '#786B60',
-    flex: 1,
-    lineHeight: 15,
-  },
-
-  submitBtn: {
-    marginTop: 4,
-    borderRadius: 14,
-    backgroundColor: '#C65D24',
-    paddingVertical: 13,
-  },
-  bottomSpacing: {
-    height: 24,
-  },
-
-  // Success Card
-  success: {
-    alignItems: 'center',
-    padding: 24,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EBE3D8',
-  },
-  successIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#E6F4EA',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#C6E8CF',
-    marginBottom: 12,
-  },
-  successTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#2A170F',
-    textAlign: 'center',
-  },
-  requestIdBadge: {
-    backgroundColor: '#FAF5ED',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#F0E5D4',
-    marginTop: 8,
-  },
-  requestIdText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#C65D24',
-  },
-  successText: {
-    fontSize: 13,
-    color: '#554A41',
-    textAlign: 'center',
-    marginTop: 10,
-    lineHeight: 19,
-  },
-  full: {
-    marginTop: 12,
-    alignSelf: 'stretch',
-    borderRadius: 12,
-  },
+  content: { paddingHorizontal: 16 },
+  spacer: { height: 24 },
+  light: { color: '#FFFFFF' },
+  hero: { borderRadius: 28, padding: 22, minHeight: 190, justifyContent: 'space-between', overflow: 'hidden', marginTop: 4 },
+  heroArt: { position: 'absolute', right: -14, top: 20 },
+  heroTitle: { fontSize: 28, lineHeight: 36, fontWeight: '800', color: '#FFFFFF', maxWidth: '68%' },
+  heroButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 22, borderRadius: 23, backgroundColor: '#FFE7C2', marginTop: 18 },
+  heroButtonText: { fontSize: 14.5, fontWeight: '800', color: '#C2410C' },
+  pandit: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 12, marginTop: 12 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FDEBDD', borderWidth: 2, borderColor: '#F3C58F', alignItems: 'center', justifyContent: 'center' },
+  om: { fontSize: 25, lineHeight: 34, color: THEME.colors.deepTerracotta },
+  panditName: { fontSize: 15.5, fontWeight: '800', color: THEME.colors.heading },
+  panditMeta: { fontSize: 12, color: THEME.colors.mutedText, marginTop: 2 },
+  contact: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FDEBDD', alignItems: 'center', justifyContent: 'center' },
+  whatsApp: { backgroundColor: '#1FA855' },
+  liveChat: { backgroundColor: '#F4693A' },
+  heading: { fontSize: 19, fontWeight: '800', color: THEME.colors.heading, marginTop: 22, marginBottom: 12 },
+  service: { flexDirection: 'row', gap: 14, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 12, marginBottom: 10 },
+  serviceIcon: { width: 104, minHeight: 112, borderRadius: 20, overflow: 'hidden', backgroundColor: '#FFF1E6' },
+  serviceImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  serviceTitle: { fontSize: 16, fontWeight: '800', color: THEME.colors.heading },
+  serviceHint: { fontSize: 12.5, lineHeight: 18, color: THEME.colors.mutedText, marginTop: 2 },
+  serviceFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  servicePrice: { fontSize: 18, fontWeight: '800', color: THEME.colors.heading },
+  select: { height: 34, paddingHorizontal: 20, borderRadius: 17, borderWidth: 1.5, borderColor: THEME.colors.primarySaffron, alignItems: 'center', justifyContent: 'center' },
+  selectText: { fontSize: 13, fontWeight: '800', color: THEME.colors.primarySaffron },
+  how: { flexDirection: 'row', backgroundColor: '#FFF3E8', borderRadius: 22, paddingVertical: 18, paddingHorizontal: 8 },
+  howItem: { flex: 1, alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  howNumber: { width: 36, height: 36, borderRadius: 18, backgroundColor: THEME.colors.primarySaffron, alignItems: 'center', justifyContent: 'center' },
+  howNumberText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  howText: { fontSize: 12, lineHeight: 17, fontWeight: '600', color: THEME.colors.heading, textAlign: 'center' },
+  links: { backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 16, marginTop: 14 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 58 },
+  linkBorder: { borderTopWidth: 1, borderTopColor: '#F3EBE0' },
+  linkText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: THEME.colors.heading },
+  fillMine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 24, backgroundColor: '#FDEBDD', marginBottom: 10 },
+  fillMineText: { fontSize: 13.5, fontWeight: '700', color: THEME.colors.deepTerracotta },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, paddingBottom: 4, marginBottom: 10 },
+  person: { backgroundColor: '#FFFFFF', borderRadius: 26, overflow: 'hidden', marginBottom: 14, marginTop: 8 },
+  personHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  personIcon: { width: 38, height: 38, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  personTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
+  personBody: { padding: 16, paddingBottom: 2 },
+  label: { fontSize: 13, fontWeight: '700', color: THEME.colors.heading, marginBottom: 6 },
+  genders: { flexDirection: 'row', padding: 4, borderRadius: 20, backgroundColor: '#FFF1E6', marginBottom: 14 },
+  gender: { flex: 1, height: 42, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  genderActive: { backgroundColor: '#F4693A' },
+  genderText: { fontSize: 13.5, fontWeight: '700', color: THEME.colors.mutedText },
+  genderTextActive: { color: '#FFFFFF' },
+  split: { flexDirection: 'row', gap: 10 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  switchLabel: { flex: 1, fontSize: 13, color: THEME.colors.bodyText },
+  doshas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  dosha: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: '#F8F1E8' },
+  doshaActive: { backgroundColor: THEME.colors.primarySaffron },
+  doshaText: { fontSize: 12.5, fontWeight: '600', color: THEME.colors.heading },
+  multiline: { minHeight: 90, textAlignVertical: 'top' },
+  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  primary: { borderRadius: 28, overflow: 'hidden' },
+  primaryFill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56 },
+  primaryPrice: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  primaryPriceText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
+  primaryText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  disabled: { opacity: 0.6 },
+  successWrap: { padding: 16 },
+  success: { alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 28, padding: 24 },
+  successIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#1FA855', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  successTitle: { fontSize: 21, fontWeight: '800', color: THEME.colors.heading, textAlign: 'center' },
+  successId: { fontSize: 13, fontWeight: '700', color: THEME.colors.deepTerracotta, marginTop: 4 },
+  successText: { fontSize: 13.5, lineHeight: 20, color: THEME.colors.bodyText, textAlign: 'center', marginTop: 10 },
+  full: { alignSelf: 'stretch', marginTop: 12 },
 });

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { TextInput } from '../ui/Typography';
 import { Search, X } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 
@@ -19,7 +20,7 @@ export const PujaSearchBar: React.FC<PujaSearchBarProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.inputWrapper}>
-        <Search size={16} color="#8A8177" strokeWidth={2} style={styles.searchIcon} />
+        <Search size={19} color="#8A8177" strokeWidth={2} style={styles.searchIcon} />
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -57,16 +58,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EFE7DD',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: 26,
+    paddingHorizontal: 18,
+    minHeight: 52,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: 10,
   },
   input: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 14,
     color: THEME.colors.heading,
     paddingVertical: 0,
   },

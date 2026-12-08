@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../components/ui/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../constants/theme';
 
@@ -36,7 +37,6 @@ export const SplashScreen: React.FC = () => {
           </Text>
         </Animated.View>
         <Animated.Text style={[styles.brand, { opacity }]}>VedRit</Animated.Text>
-        <Animated.Text style={[styles.tagline, { opacity }]}>Pandit Ji • Puja • Kundli</Animated.Text>
       </View>
       <Animated.Text style={[styles.footer, { opacity }]}>श्रद्धा • संकल्प • सिद्धि</Animated.Text>
     </LinearGradient>

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage } from "../../components/LegalPage";
-import { SUPPORT_EMAIL } from "../../components/SiteFooter";
+import { getSettings } from "../../lib/api";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The terms that apply when you use the VedRit app and website.",
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { supportEmail: email } = await getSettings();
   return (
     <LegalPage title="Terms of Service" updated="15 November 2026">
       <p>
@@ -74,7 +75,7 @@ export default function TermsPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        Questions: <a href={`mailto:${email}`}>{email}</a>
       </p>
     </LegalPage>
   );

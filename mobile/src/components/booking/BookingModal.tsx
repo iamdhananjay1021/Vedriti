@@ -1,22 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScreenHeader } from '../common/AppHeader';
 import { KeyboardAwareScrollView } from '../ui/KeyboardAwareScrollView';
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { FONT, Text } from '../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckCircle2, ChevronLeft, Clock, X } from 'lucide-react-native';
+import { ArrowRight, Banknote, Check, Clock, CreditCard, Home, Landmark, MapPin, Moon, Phone, Sun, Sunrise, Video } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../../constants/theme';
-import { Button, Card, Chips, Field, SectionTitle } from '../ui';
+import { Button, Field } from '../ui';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { api, ApiError } from '../../services/api';
 import { openPayment } from '../../services/payment';
 import type { Puja } from '../../data/mockData';
@@ -33,6 +27,8 @@ import {
   MODE_LABELS,
   rupees,
 } from '../../utils/format';
+import { StepProgress } from '../common/StepProgress';
+import { SwipeBack } from '../common/SwipeBack';
 
 export type BookingRequest =
   | { serviceType: 'PUJA'; puja: Puja; packageType?: PackageType }
@@ -46,17 +42,38 @@ interface Props {
 
 type Step = 'details' | 'slot' | 'sankalp' | 'review' | 'done';
 const STEPS: Step[] = ['details', 'slot', 'sankalp', 'review'];
-const STEP_TITLES: Record<Step, string> = {
-  details: 'Choose package & mode',
-  slot: 'Select date & time',
-  sankalp: 'Sankalp details',
-  review: 'Review & pay',
-  done: 'Booking placed',
+const STEP_TITLES: Record<Step, { en: string; hi: string }> = {
+  details: { en: 'Book your puja', hi: 'पूजा बुक करें' },
+  slot: { en: 'Date and time', hi: 'तारीख व समय' },
+  sankalp: { en: 'Sankalp details', hi: 'संकल्प विवरण' },
+  review: { en: 'Review and pay', hi: 'जाँचें और भुगतान करें' },
+  done: { en: 'Booking status', hi: 'बुकिंग स्थिति' },
+};
+
+const ACCENT: [string, string] = ['#FF8A3D', '#F2546A'];
+
+const MODE_ICONS: Record<string, typeof Home> = {
+  ONLINE: Video,
+  AT_HOME: Home,
+  AT_TEMPLE: Landmark,
+  AUDIO_CALL: Phone,
+  VIDEO_CALL: Video,
+  IN_PERSON: MapPin,
+};
+
+const MODE_HI: Record<string, string> = {
+  ONLINE: 'ऑनलाइन (वीडियो)',
+  AT_HOME: 'मेरे घर पर',
+  AT_TEMPLE: 'मंदिर में',
+  AUDIO_CALL: 'फ़ोन कॉल',
+  VIDEO_CALL: 'वीडियो कॉल',
+  IN_PERSON: 'आमने-सामने',
 };
 
 export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings }) => {
   const { user } = useAuth();
   const { settings } = useAppData();
+  const hi = useLanguage().language === 'hi';
   const visible = Boolean(request);
   const isPuja = request?.serviceType === 'PUJA';
   const puja = request?.serviceType === 'PUJA' ? request.puja : null;
@@ -151,7 +168,7 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
       setCalendar(days);
       const first = days.find((d) => d.available);
       if (first && !date) setDate(first.date);
-      if (!first) setSlotError('No slots are open right now. Please contact Pandit Ji.');
+      if (!first) setSlotError(hi ? 'अभी कोई समय खाली नहीं है।' : 'No slots are open right now. Please contact Pandit Ji.');
     } catch (e: any) {
       setSlotError(e.message);
     } finally {
@@ -193,23 +210,23 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
   };
 
   const nextFromDetails = () => {
-    if (isPuja && !packageType) return Alert.alert('Select package', 'Please choose a package.');
-    if (!mode) return Alert.alert('Select mode', isPuja ? 'Please choose how you want the puja.' : 'Please choose how you want to talk to Pandit Ji.');
+    if (isPuja && !packageType) return Alert.alert(hi ? 'पैकेज चुनें' : 'Select a package');
+    if (!mode) return Alert.alert(hi ? 'तरीका चुनें' : 'Select how you want it');
     setStep('slot');
   };
 
   const nextFromSlot = () => {
-    if (!date || !startTime) return Alert.alert('Select slot', 'Please choose a date and an available time slot.');
+    if (!date || !startTime) return Alert.alert(hi ? 'तारीख व समय चुनें' : 'Select a date and time');
     setStep('sankalp');
   };
 
   const nextFromSankalp = () => {
     const next: Record<string, string> = {};
-    if (devoteeName.trim().length < 2) next.devoteeName = 'Name is required';
-    if (!isValidPhone(phone)) next.phone = 'Enter a valid 10-digit mobile number';
+    if (devoteeName.trim().length < 2) next.devoteeName = hi ? 'नाम लिखें' : 'Name is required';
+    if (!isValidPhone(phone)) next.phone = hi ? '10 अंकों का मोबाइल नंबर लिखें' : 'Enter a valid 10-digit mobile number';
     if (needsAddress) {
-      if (address.trim().length < 5) next.address = 'Full address is required for puja at home';
-      if (!isValidPin(pinCode)) next.pinCode = 'Enter a valid 6-digit PIN code';
+      if (address.trim().length < 5) next.address = hi ? 'पूरा पता लिखें' : 'Full address is required for puja at home';
+      if (!isValidPin(pinCode)) next.pinCode = hi ? '6 अंकों का पिन कोड लिखें' : 'Enter a valid 6-digit PIN code';
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -280,23 +297,52 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
 
   const familyNames = (user?.familyMembers ?? []).map((m) => `${m.name} (${m.relation})`);
 
+  const modeLabel = (m: BookingMode) => (hi ? MODE_HI[m] ?? MODE_LABELS[m] : MODE_LABELS[m]);
+  const packageName = packages.find((p) => p.type === packageType)?.pkg.name || '';
+  const modeHint = mode === 'IN_PERSON' && settings?.templeAddress ? settings.templeAddress : mode && !hi ? MODE_HINTS[mode] : '';
+
+  const choice = (key: string, selected: boolean, onPress: () => void, Icon: typeof Home, label: string) => (
+    <TouchableOpacity
+      key={key}
+      onPress={onPress}
+      activeOpacity={0.88}
+      style={[styles.tile, selected && styles.optionActive]}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+    >
+      <View style={[styles.tileIcon, selected && styles.tileIconActive]}>
+        <Icon size={24} color={selected ? '#FFFFFF' : '#E8590C'} />
+      </View>
+      <Text style={styles.tileText}>{label}</Text>
+    </TouchableOpacity>
+  );
+
   const renderDetails = () => (
-    <View>
-      <Card style={styles.summaryCard}>
-        <Text style={styles.itemTitle}>{title}</Text>
-        <View style={styles.inline}>
-          <Clock size={13} color={THEME.colors.mutedText} />
-          <Text style={styles.muted}> {formatDuration(duration)}</Text>
+    <>
+      <LinearGradient colors={ACCENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <Text style={styles.heroOm}>ॐ</Text>
+        <Text style={styles.heroTitle}>{title}</Text>
+        <View style={styles.heroChip}>
+          <Clock size={14} color="#C2410C" />
+          <Text style={styles.heroChipText}>{formatDuration(duration)}</Text>
         </View>
-      </Card>
+      </LinearGradient>
 
       {isPuja ? (
         <>
-          <SectionTitle title="Package" />
+          <Text style={styles.heading}>{hi ? 'पैकेज' : 'Package'}</Text>
           {packages.map(({ type, pkg }) => {
             const active = packageType === type;
             return (
-              <TouchableOpacity key={type} onPress={() => setPackageType(type)} activeOpacity={0.85} style={[styles.option, active && styles.optionActive]}>
+              <TouchableOpacity
+                key={type}
+                onPress={() => setPackageType(type)}
+                activeOpacity={0.88}
+                style={[styles.option, active && styles.optionActive]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+              >
+                <View style={[styles.radio, active && styles.radioActive]}>{active ? <Check size={14} color="#FFFFFF" strokeWidth={3.4} /> : null}</View>
                 <View style={styles.flex}>
                   <Text style={styles.optionTitle}>{pkg.name}</Text>
                   {pkg.tagline ? <Text style={styles.muted}>{pkg.tagline}</Text> : null}
@@ -306,54 +352,49 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
             );
           })}
         </>
-      ) : (
-        <Card style={styles.summaryCard}>
-          <Text style={styles.muted}>Consultation fee</Text>
-          <Text style={styles.priceLarge}>{rupees(amount)}</Text>
-        </Card>
-      )}
+      ) : null}
 
-      <SectionTitle title={isPuja ? 'How should the puja happen?' : 'How do you want to connect?'} />
+      <Text style={styles.heading}>{hi ? 'कैसे करना चाहेंगे' : isPuja ? 'Where should it happen?' : 'How do you want to connect?'}</Text>
       {modeOptions.length ? (
-        modeOptions.map((m) => {
-          const active = mode === m;
-          return (
-            <TouchableOpacity key={m} onPress={() => setMode(m)} activeOpacity={0.85} style={[styles.option, active && styles.optionActive]}>
-              <View style={styles.flex}>
-                <Text style={styles.optionTitle}>{MODE_LABELS[m]}</Text>
-                <Text style={styles.muted}>{m === 'IN_PERSON' && settings?.templeAddress ? settings.templeAddress : MODE_HINTS[m]}</Text>
-              </View>
-              {active ? <CheckCircle2 size={20} color={THEME.colors.primarySaffron} /> : null}
-            </TouchableOpacity>
-          );
-        })
+        <View style={styles.tileGrid}>
+          {modeOptions.map((m) => choice(m, mode === m, () => setMode(m), MODE_ICONS[m] ?? MapPin, modeLabel(m)))}
+        </View>
       ) : (
-        <Text style={styles.muted}>This service is not available right now.</Text>
+        <Text style={styles.muted}>{hi ? 'यह सेवा अभी उपलब्ध नहीं है।' : 'This service is not available right now.'}</Text>
       )}
-      <Button title="Continue" onPress={nextFromDetails} disabled={!modeOptions.length} style={styles.cta} />
-    </View>
+      {modeHint ? <Text style={styles.modeHint}>{modeHint}</Text> : null}
+    </>
   );
 
+  const periods = [
+    { key: 'morning', label: hi ? 'सुबह' : 'Morning', Icon: Sunrise, from: 0, to: 12 },
+    { key: 'afternoon', label: hi ? 'दोपहर' : 'Afternoon', Icon: Sun, from: 12, to: 17 },
+    { key: 'evening', label: hi ? 'शाम' : 'Evening', Icon: Moon, from: 17, to: 24 },
+  ];
+
   const renderSlot = () => (
-    <View>
+    <>
+      <Text style={styles.heading}>{hi ? 'तारीख' : 'Date'}</Text>
       {calendarLoading ? (
-        <ActivityIndicator color={THEME.colors.primarySaffron} style={styles.loader} />
+        <ActivityIndicator color="#E8590C" style={styles.loader} />
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>
           {calendar.map((d) => {
-            const f = formatDay(d.date);
+            const day = formatDay(d.date);
             const active = d.date === date;
             return (
               <TouchableOpacity
                 key={d.date}
                 disabled={!d.available}
                 onPress={() => setDate(d.date)}
-                style={[styles.dateCell, active && styles.dateActive, !d.available && styles.dateDisabled]}
+                style={[styles.dateCell, !d.available && styles.dateDisabled]}
                 accessibilityLabel={`${formatDate(d.date)}${d.available ? '' : ', unavailable'}`}
               >
-                <Text style={[styles.dateWeek, active && styles.dateTextActive]}>{f.weekday}</Text>
-                <Text style={[styles.dateNum, active && styles.dateTextActive]}>{f.day}</Text>
-                <Text style={[styles.dateWeek, active && styles.dateTextActive]}>{f.month}</Text>
+                <LinearGradient colors={active ? ACCENT : ['#FFFFFF', '#FFFFFF']} style={styles.dateFill}>
+                  <Text style={[styles.dateWeek, active && styles.light]}>{day.weekday}</Text>
+                  <Text style={[styles.dateNum, active && styles.light]}>{day.day}</Text>
+                  <Text style={[styles.dateWeek, active && styles.light]}>{day.month}</Text>
+                </LinearGradient>
               </TouchableOpacity>
             );
           })}
@@ -363,59 +404,80 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
       {slotError ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{slotError}</Text>
-          <Button title="Retry" variant="outline" onPress={() => (date ? loadSlots(date) : loadCalendar())} />
+          <Button title={hi ? 'फिर कोशिश करें' : 'Retry'} variant="outline" onPress={() => (date ? loadSlots(date) : loadCalendar())} />
         </View>
       ) : null}
 
-      {date ? <SectionTitle title={formatDate(date)} subtitle={`Each slot is ${formatDuration(duration)}`} /> : null}
       {slotsLoading ? (
-        <ActivityIndicator color={THEME.colors.primarySaffron} style={styles.loader} />
+        <ActivityIndicator color="#E8590C" style={styles.loader} />
       ) : daySlots ? (
-        daySlots.slots.some((s) => s.available) ? (
-          <View style={styles.slotGrid}>
-            {daySlots.slots.map((s) => {
-              const active = s.startTime === startTime;
-              return (
-                <TouchableOpacity
-                  key={s.startTime}
-                  disabled={!s.available}
-                  onPress={() => setStartTime(s.startTime)}
-                  style={[styles.slot, active && styles.slotActive, !s.available && styles.slotTaken]}
-                  accessibilityLabel={`${formatTime(s.startTime)}${s.available ? '' : ', booked'}`}
-                >
-                  <Text style={[styles.slotText, active && styles.dateTextActive, !s.available && styles.slotTakenText]}>
-                    {formatTime(s.startTime)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+        daySlots.slots.some((slot) => slot.available) ? (
+          periods.map(({ key, label, Icon, from, to }) => {
+            const slots = daySlots.slots.filter((slot) => {
+              const hour = Number(slot.startTime.split(':')[0]);
+              return hour >= from && hour < to;
+            });
+            if (!slots.length) return null;
+            return (
+              <View key={key} style={styles.card}>
+                <View style={styles.periodHead}>
+                  <Icon size={18} color="#E8590C" />
+                  <Text style={styles.cardTitle}>{label}</Text>
+                </View>
+                <View style={styles.slotGrid}>
+                  {slots.map((slot) => {
+                    const active = slot.startTime === startTime;
+                    return (
+                      <TouchableOpacity
+                        key={slot.startTime}
+                        disabled={!slot.available}
+                        onPress={() => setStartTime(slot.startTime)}
+                        style={[styles.slot, active && styles.slotActive, !slot.available && styles.slotTaken]}
+                        accessibilityLabel={`${formatTime(slot.startTime)}${slot.available ? '' : ', booked'}`}
+                      >
+                        <Text style={[styles.slotText, active && styles.light, !slot.available && styles.slotTakenText]}>{formatTime(slot.startTime)}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })
         ) : (
-          <Text style={styles.muted}>{daySlots.reason || 'No slots available on this date. Please pick another date.'}</Text>
+          <Text style={styles.muted}>{daySlots.reason || (hi ? 'इस तारीख को कोई समय खाली नहीं है।' : 'No slots on this date. Pick another date.')}</Text>
         )
       ) : null}
-      <Button title="Continue" onPress={nextFromSlot} disabled={!startTime} style={styles.cta} />
-    </View>
+    </>
   );
 
   const renderSankalp = () => (
-    <View>
-      <Field label="Name for sankalp" required value={devoteeName} onChangeText={setDevoteeName} error={errors.devoteeName} />
-      <Field
-        label="Contact number"
-        required
-        prefix="+91"
-        value={phone}
-        onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
-        keyboardType="phone-pad"
-        maxLength={10}
-        error={errors.phone}
-      />
-      {isPuja ? <Field label="Gotra" value={gotra} onChangeText={setGotra} placeholder="Leave blank if unknown" /> : null}
+    <>
+      <View style={[styles.card, styles.formCard]}>
+        <Field label={hi ? 'संकल्प के लिए नाम' : 'Name for sankalp'} required value={devoteeName} onChangeText={setDevoteeName} error={errors.devoteeName} />
+        <Field
+          label={hi ? 'मोबाइल नंबर' : 'Contact number'}
+          required
+          prefix="+91"
+          value={phone}
+          onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
+          keyboardType="phone-pad"
+          maxLength={10}
+          error={errors.phone}
+        />
+        {isPuja ? <Field label={hi ? 'गोत्र' : 'Gotra'} value={gotra} onChangeText={setGotra} placeholder={hi ? 'पता न हो तो खाली छोड़ें' : 'Leave blank if unknown'} /> : null}
+        <Field
+          label={isPuja ? (hi ? 'मनोकामना (वैकल्पिक)' : 'Special wish (optional)') : hi ? 'किस विषय पर बात करनी है?' : 'What would you like to discuss?'}
+          value={note}
+          onChangeText={setNote}
+          multiline
+          maxLength={1000}
+          style={styles.multiline}
+        />
+      </View>
 
       {isPuja && familyNames.length ? (
-        <View style={styles.familyBox}>
-          <Text style={styles.label}>Include family members in sankalp</Text>
+        <View style={styles.card}>
+          <Text style={[styles.cardTitle, styles.gapBelow]}>{hi ? 'परिवार को शामिल करें' : 'Include family'}</Text>
           <View style={styles.chipsWrap}>
             {familyNames.map((n) => {
               const active = selectedFamily.includes(n);
@@ -423,9 +485,11 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
                 <TouchableOpacity
                   key={n}
                   onPress={() => setSelectedFamily((prev) => (active ? prev.filter((x) => x !== n) : [...prev, n]))}
-                  style={[styles.familyChip, active && styles.optionActive]}
+                  style={[styles.chip, active && styles.chipActive]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: active }}
                 >
-                  <Text style={[styles.familyText, active && { color: THEME.colors.primarySaffron }]}>{n}</Text>
+                  <Text style={[styles.chipText, active && styles.light]}>{n}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -433,138 +497,171 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
         </View>
       ) : null}
 
-      <Field
-        label={isPuja ? 'Sankalp / special wish (optional)' : 'What would you like to discuss?'}
-        value={note}
-        onChangeText={setNote}
-        multiline
-        maxLength={1000}
-        style={styles.multiline}
-        placeholder={isPuja ? 'e.g. Health of family, success in business' : 'e.g. Career, marriage, muhurat for griha pravesh'}
-      />
-
       {needsAddress ? (
-        <>
-          <SectionTitle title="Puja address" />
-          <Field label="Full address" required value={address} onChangeText={setAddress} error={errors.address} multiline style={styles.multiline} />
-          <Field label="City" value={city} onChangeText={setCity} />
-          <Field
-            label="PIN code"
-            required
-            value={pinCode}
-            onChangeText={(v) => setPinCode(v.replace(/\D/g, '').slice(0, 6))}
-            keyboardType="number-pad"
-            maxLength={6}
-            error={errors.pinCode}
-          />
-        </>
+        <View style={[styles.card, styles.formCard]}>
+          <Text style={[styles.cardTitle, styles.gapBelow]}>{hi ? 'पूजा का पता' : 'Puja address'}</Text>
+          <Field label={hi ? 'पूरा पता' : 'Full address'} required value={address} onChangeText={setAddress} error={errors.address} multiline style={styles.multiline} />
+          <View style={styles.split}>
+            <View style={styles.flex}>
+              <Field label={hi ? 'शहर' : 'City'} value={city} onChangeText={setCity} />
+            </View>
+            <View style={styles.flex}>
+              <Field
+                label={hi ? 'पिन कोड' : 'PIN code'}
+                required
+                value={pinCode}
+                onChangeText={(v) => setPinCode(v.replace(/\D/g, '').slice(0, 6))}
+                keyboardType="number-pad"
+                maxLength={6}
+                error={errors.pinCode}
+              />
+            </View>
+          </View>
+        </View>
       ) : null}
-      <Button title="Review booking" onPress={nextFromSankalp} style={styles.cta} />
-    </View>
+    </>
   );
 
   const renderReview = () => (
-    <View>
-      <Card style={styles.summaryCard}>
-        <Text style={styles.itemTitle}>{title}</Text>
-        {isPuja ? <Row label="Package" value={packages.find((p) => p.type === packageType)?.pkg.name || ''} /> : null}
-        <Row label="Mode" value={mode ? MODE_LABELS[mode] : ''} />
-        <Row label="Date" value={date ? formatDate(date) : ''} />
-        <Row label="Time" value={startTime ? formatTime(startTime) : ''} />
-        <Row label="Name" value={devoteeName} />
-        <Row label="Contact" value={`+91 ${phone}`} />
-        {needsAddress ? <Row label="Address" value={`${address}, ${city} ${pinCode}`} /> : null}
+    <>
+      <View style={styles.card}>
+        <Text style={[styles.cardTitle, styles.gapBelow]}>{title}</Text>
+        {isPuja ? <Row label={hi ? 'पैकेज' : 'Package'} value={packageName} /> : null}
+        <Row label={hi ? 'तरीका' : 'Mode'} value={mode ? modeLabel(mode) : ''} />
+        <Row label={hi ? 'तारीख' : 'Date'} value={date ? formatDate(date) : ''} />
+        <Row label={hi ? 'समय' : 'Time'} value={startTime ? formatTime(startTime) : ''} />
+        <Row label={hi ? 'नाम' : 'Name'} value={devoteeName} />
+        <Row label={hi ? 'मोबाइल' : 'Contact'} value={`+91 ${phone}`} />
+        {needsAddress ? <Row label={hi ? 'पता' : 'Address'} value={`${address}, ${city} ${pinCode}`} /> : null}
         <View style={styles.divider} />
-        <Row label="Total" value={rupees(amount)} bold />
-      </Card>
+        <Row label={hi ? 'कुल' : 'Total'} value={rupees(amount)} bold />
+      </View>
 
       {amount > 0 ? (
-        <Chips
-          label="Payment"
-          value={paymentMethod}
-          onChange={setPaymentMethod}
-          options={[
-            { value: 'ONLINE', label: 'Pay online now' },
-            ...(settings?.allowPayLater ? [{ value: 'PAY_LATER' as const, label: 'Pay after confirmation' }] : []),
-          ]}
-        />
+        <View style={styles.card}>
+          <Text style={[styles.cardTitle, styles.gapBelow]}>{hi ? 'भुगतान का तरीका' : 'Payment method'}</Text>
+          <View style={styles.tileGrid}>
+            {choice('ONLINE', paymentMethod === 'ONLINE', () => setPaymentMethod('ONLINE'), CreditCard, hi ? 'अभी ऑनलाइन' : 'Pay online now')}
+            {settings?.allowPayLater
+              ? choice('PAY_LATER', paymentMethod === 'PAY_LATER', () => setPaymentMethod('PAY_LATER'), Banknote, hi ? 'पुष्टि के बाद' : 'Pay after confirmation')
+              : null}
+          </View>
+          <Text style={styles.modeHint}>
+            {paymentMethod === 'ONLINE'
+              ? hi ? 'भुगतान के लिए आपका समय 30 मिनट तक रोका जाता है।' : 'Your slot is held for 30 minutes while you pay.'
+              : hi ? 'पंडित जी बुकिंग की पुष्टि करेंगे।' : 'Pandit Ji will confirm your booking.'}
+          </Text>
+        </View>
       ) : null}
-      <Text style={styles.note}>
-        {paymentMethod === 'ONLINE'
-          ? 'Your slot is held for 30 minutes while you complete payment (UPI, card, netbanking).'
-          : 'Pandit Ji will confirm your booking. You can pay from My Bookings anytime.'}
-      </Text>
-      <Button title={paymentMethod === 'ONLINE' && amount > 0 ? `Pay ${rupees(amount)} & Book` : 'Confirm Booking'} onPress={submit} loading={submitting} style={styles.cta} />
-    </View>
+    </>
   );
 
   const renderDone = () => {
     if (!booking) return null;
     const pendingPayment = booking.paymentMethod === 'ONLINE' && !paid;
     return (
-      <View style={styles.doneWrap}>
-        <Text style={styles.doneOm}>ॐ</Text>
-        <Text style={styles.doneTitle}>{pendingPayment ? 'Complete your payment' : paid ? 'Booking confirmed!' : 'Booking request sent!'}</Text>
+      <View style={styles.done}>
+        <LinearGradient colors={pendingPayment ? ACCENT : ['#34C796', '#12936B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneIcon}>
+          {pendingPayment ? <CreditCard size={42} color="#FFFFFF" /> : <Check size={46} color="#FFFFFF" strokeWidth={3} />}
+        </LinearGradient>
+        <Text style={styles.doneTitle}>
+          {pendingPayment
+            ? hi ? 'भुगतान पूरा करें' : 'Complete your payment'
+            : paid
+            ? hi ? 'बुकिंग पक्की हो गई' : 'Booking confirmed!'
+            : hi ? 'बुकिंग अनुरोध भेज दिया' : 'Booking request sent!'}
+        </Text>
         <Text style={styles.doneText}>
           {pendingPayment
-            ? 'Your slot is held for 30 minutes. Complete the payment to confirm it.'
+            ? hi ? 'आपका समय 30 मिनट के लिए रोका गया है।' : 'Your slot is held for 30 minutes.'
             : paid
-            ? 'Payment received. Pandit Ji will see you at the scheduled time.'
-            : 'Pandit Ji will confirm your booking shortly. You will see the status in My Bookings.'}
+            ? hi ? 'भुगतान मिल गया।' : 'Payment received.'
+            : hi ? 'पंडित जी जल्द पुष्टि करेंगे।' : 'Pandit Ji will confirm shortly.'}
         </Text>
-        <Card style={styles.summaryCard}>
-          <Row label="Booking ID" value={booking.bookingId} bold />
-          <Row label="When" value={`${formatDate(booking.date)}, ${formatTime(booking.startTime)}`} />
-          <Row label="Amount" value={rupees(booking.amount)} />
-        </Card>
-        {pendingPayment ? <Button title="Pay now" onPress={retryPayment} loading={submitting} style={styles.cta} /> : null}
+        <View style={[styles.card, styles.stretch]}>
+          <Row label={hi ? 'बुकिंग आईडी' : 'Booking ID'} value={booking.bookingId} bold />
+          <Row label={hi ? 'कब' : 'When'} value={`${formatDate(booking.date)}, ${formatTime(booking.startTime)}`} />
+          <Row label={hi ? 'राशि' : 'Amount'} value={rupees(booking.amount)} />
+        </View>
+        {pendingPayment ? <Button title={hi ? 'अभी भुगतान करें' : 'Pay now'} onPress={retryPayment} loading={submitting} style={styles.stretch} /> : null}
         <Button
-          title="View my bookings"
+          title={hi ? 'मेरी बुकिंग' : 'View my bookings'}
           variant={pendingPayment ? 'outline' : 'primary'}
           onPress={() => {
             onClose();
             onViewBookings();
           }}
-          style={styles.cta}
+          style={styles.stretch}
         />
       </View>
     );
   };
 
   const stepIndex = STEPS.indexOf(step);
+  const continueLabel = hi ? 'आगे बढ़ें' : 'Continue';
+  const action =
+    step === 'details'
+      ? { label: continueLabel, onPress: nextFromDetails, disabled: !modeOptions.length }
+      : step === 'slot'
+      ? { label: continueLabel, onPress: nextFromSlot, disabled: !startTime }
+      : step === 'sankalp'
+      ? { label: hi ? 'जाँचें' : 'Review', onPress: nextFromSankalp, disabled: false }
+      : {
+          label: paymentMethod === 'ONLINE' && amount > 0 ? (hi ? 'भुगतान करें' : 'Pay and book') : hi ? 'बुक करें' : 'Confirm',
+          onPress: submit,
+          disabled: submitting,
+        };
+  const footerNote = startTime && date ? `${formatDate(date)}, ${formatTime(startTime)}` : packageName || title;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={goBack}>
       <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={goBack} style={styles.headerBtn} accessibilityLabel="Back">
-            {step === 'details' || step === 'done' ? <X size={22} color={THEME.colors.heading} /> : <ChevronLeft size={22} color={THEME.colors.heading} />}
-          </TouchableOpacity>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {STEP_TITLES[step]}
-          </Text>
-          {step !== 'done' ? (
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepBadgeText}>
-                {stepIndex + 1}/{STEPS.length}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        <SwipeBack onBack={goBack}>
+        <ScreenHeader
+          title={step === 'details' && !isPuja ? (hi ? 'परामर्श बुक करें' : 'Book consultation') : STEP_TITLES[step][hi ? 'hi' : 'en']}
+          onBack={goBack}
+        />
         {step !== 'done' ? (
-          <View style={styles.progress}>
-            <View style={[styles.progressFill, { width: `${((stepIndex + 1) / STEPS.length) * 100}%` }]} />
-          </View>
+          <StepProgress step={stepIndex + 1} total={STEPS.length} />
         ) : null}
         <View style={styles.flex}>
-          <KeyboardAwareScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView key={step} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {step === 'details' && renderDetails()}
             {step === 'slot' && renderSlot()}
             {step === 'sankalp' && renderSankalp()}
             {step === 'review' && renderReview()}
             {step === 'done' && renderDone()}
+            <View style={styles.spacer} />
           </KeyboardAwareScrollView>
         </View>
+        {step !== 'done' ? (
+          <View style={styles.footer}>
+            <View style={styles.footerInfo}>
+              <Text style={styles.footerTotal}>{rupees(amount)}</Text>
+              <Text style={styles.footerNote} numberOfLines={1}>{footerNote}</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.flex, action.disabled && styles.disabled]}
+              onPress={action.onPress}
+              disabled={action.disabled}
+              activeOpacity={0.88}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: action.disabled, busy: submitting }}
+            >
+              <LinearGradient colors={ACCENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
+                {submitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text style={styles.ctaText}>{action.label}</Text>
+                    <ArrowRight size={20} color="#FFFFFF" strokeWidth={2.6} />
+                  </>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        </SwipeBack>
       </SafeAreaView>
     </Modal>
   );
@@ -572,7 +669,7 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
 
 const Row: React.FC<{ label: string; value: string; bold?: boolean }> = ({ label, value, bold }) => (
   <View style={styles.row}>
-    <Text style={styles.rowLabel}>{label}</Text>
+    <Text style={[styles.rowLabel, bold && styles.rowBold]}>{label}</Text>
     <Text style={[styles.rowValue, bold && styles.rowBold]}>{value}</Text>
   </View>
 );
@@ -581,80 +678,72 @@ const C = THEME.colors;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   root: { flex: 1, backgroundColor: C.primaryBg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 56, gap: 10 },
-  headerBtn: { padding: 6 },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: C.heading },
-  stepBadge: { backgroundColor: C.softSaffronBg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  stepBadgeText: { fontSize: 12, fontWeight: '800', color: C.primarySaffron },
-  progress: { height: 4, backgroundColor: C.borderLight, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: 4, backgroundColor: C.primarySaffron },
-  body: { padding: 16, paddingBottom: 48 },
-  summaryCard: { marginBottom: 16 },
-  itemTitle: { fontSize: 17, fontWeight: '800', color: C.heading, marginBottom: 6 },
-  inline: { flexDirection: 'row', alignItems: 'center' },
-  muted: { fontSize: 13, color: C.mutedText },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    padding: 14,
-    marginBottom: 10,
-    gap: 10,
-  },
-  optionActive: { borderColor: C.primarySaffron, backgroundColor: C.softSaffronBg },
-  optionTitle: { fontSize: 15, fontWeight: '700', color: C.heading, marginBottom: 2 },
-  price: { fontSize: 16, fontWeight: '800', color: C.primarySaffron },
-  priceLarge: { fontSize: 24, fontWeight: '800', color: C.primarySaffron, marginTop: 4 },
-  cta: { marginTop: 16 },
+  body: { padding: 16 },
+  spacer: { height: 16 },
+  light: { color: '#FFFFFF' },
+  progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 4 },
+  segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#EFE2D1' },
+  segmentDone: { backgroundColor: '#FF7A45' },
+  hero: { borderRadius: 28, padding: 20, overflow: 'hidden' },
+  heroOm: { position: 'absolute', right: -6, top: -14, fontSize: 110, lineHeight: 165, color: 'rgba(255,255,255,0.18)' },
+  heroTitle: { fontSize: 21, lineHeight: 31, fontFamily: FONT.heading, color: '#FFFFFF', maxWidth: '80%' },
+  heroChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 14 },
+  heroChipText: { fontSize: 12.5, fontWeight: '800', color: '#C2410C' },
+  heading: { fontSize: 18, lineHeight: 27, fontFamily: FONT.heading, color: C.heading, marginTop: 20, marginBottom: 10 },
+  muted: { fontSize: 13, lineHeight: 18, color: C.mutedText },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 2, borderColor: '#F1E6D8', padding: 16, marginBottom: 10 },
+  optionActive: { borderColor: '#FF7A45', backgroundColor: '#FFF3EA' },
+  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#D9CBB8', alignItems: 'center', justifyContent: 'center' },
+  radioActive: { backgroundColor: '#FF7A45', borderColor: '#FF7A45' },
+  optionTitle: { fontSize: 15, fontWeight: '700', color: C.heading },
+  price: { fontSize: 17, fontWeight: '800', color: C.heading },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexGrow: 1, flexBasis: '30%', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 2, borderColor: '#F1E6D8', paddingVertical: 16, paddingHorizontal: 8 },
+  tileIcon: { width: 50, height: 50, borderRadius: 18, backgroundColor: '#FFEBDD', alignItems: 'center', justifyContent: 'center' },
+  tileIconActive: { backgroundColor: '#FF7A45' },
+  tileText: { fontSize: 12.5, lineHeight: 17, fontWeight: '700', color: C.heading, textAlign: 'center' },
+  modeHint: { fontSize: 12.5, lineHeight: 18, color: C.mutedText, textAlign: 'center', marginTop: 10 },
   loader: { marginVertical: 24 },
   dates: { gap: 8, paddingBottom: 16 },
-  dateCell: {
-    width: 62,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: '#FFF',
-    borderWidth: 1,
-    borderColor: C.border,
-    alignItems: 'center',
-  },
-  dateActive: { backgroundColor: C.primarySaffron, borderColor: C.primarySaffron },
+  dateCell: { width: 66, borderRadius: 22, overflow: 'hidden' },
+  dateFill: { alignItems: 'center', paddingVertical: 14 },
   dateDisabled: { opacity: 0.35 },
-  dateWeek: { fontSize: 11, color: C.mutedText, fontWeight: '600' },
-  dateNum: { fontSize: 20, fontWeight: '800', color: C.heading, marginVertical: 2 },
-  dateTextActive: { color: '#FFF' },
+  dateWeek: { fontSize: 11.5, fontWeight: '600', color: C.mutedText },
+  dateNum: { fontSize: 22, fontWeight: '800', color: C.heading, marginVertical: 2 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 16, marginBottom: 12 },
+  formCard: { paddingBottom: 2 },
+  cardTitle: { fontSize: 16, lineHeight: 24, fontFamily: FONT.heading, color: C.heading },
+  gapBelow: { marginBottom: 12 },
+  periodHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slot: {
-    width: '31%',
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: '#FFF',
-    alignItems: 'center',
-  },
-  slotActive: { backgroundColor: C.primarySaffron, borderColor: C.primarySaffron },
-  slotTaken: { backgroundColor: C.borderLight, borderColor: C.borderLight },
-  slotText: { fontSize: 13, fontWeight: '700', color: C.heading },
+  slot: { width: '31%', height: 44, borderRadius: 22, backgroundColor: '#FFF3EA', alignItems: 'center', justifyContent: 'center' },
+  slotActive: { backgroundColor: '#FF7A45' },
+  slotTaken: { backgroundColor: '#F3EEE7' },
+  slotText: { fontSize: 13, fontWeight: '800', color: C.heading },
   slotTakenText: { color: C.mutedText, textDecorationLine: 'line-through' },
-  errorBox: { backgroundColor: '#FEF2F2', borderRadius: 12, padding: 12, marginBottom: 12, gap: 8 },
-  errorText: { color: '#991B1B', fontSize: 13 },
-  label: { fontSize: 13, fontWeight: '700', color: C.heading, marginBottom: 8 },
-  familyBox: { marginBottom: 14 },
+  errorBox: { backgroundColor: '#FEF2F2', borderRadius: 18, padding: 14, marginBottom: 12, gap: 10 },
+  errorText: { fontSize: 13, color: '#991B1B' },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  familyChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: '#FFF' },
-  familyText: { fontSize: 13, color: C.bodyText, fontWeight: '600' },
+  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: '#F8F1E8' },
+  chipActive: { backgroundColor: '#FF7A45' },
+  chipText: { fontSize: 13, fontWeight: '600', color: C.heading },
   multiline: { minHeight: 80, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 12 },
-  rowLabel: { fontSize: 13, color: C.mutedText },
-  rowValue: { fontSize: 13, color: C.heading, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
-  rowBold: { fontSize: 15, fontWeight: '800' },
-  divider: { height: 1, backgroundColor: C.borderLight, marginVertical: 8 },
-  note: { fontSize: 12.5, color: C.mutedText, marginTop: 4 },
-  doneWrap: { alignItems: 'stretch' },
-  doneOm: { fontSize: 56, color: C.primarySaffron, textAlign: 'center' },
-  doneTitle: { fontSize: 22, fontWeight: '800', color: C.heading, textAlign: 'center', marginTop: 6 },
-  doneText: { fontSize: 14, color: C.bodyText, textAlign: 'center', marginVertical: 12 },
+  split: { flexDirection: 'row', gap: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
+  rowLabel: { fontSize: 13.5, color: C.mutedText },
+  rowValue: { flexShrink: 1, fontSize: 13.5, fontWeight: '700', color: C.heading, textAlign: 'right' },
+  rowBold: { fontSize: 17, fontWeight: '800', color: C.heading },
+  divider: { height: 1, backgroundColor: '#F3EBE0', marginVertical: 8 },
+  done: { alignItems: 'center', paddingTop: 32, gap: 12 },
+  doneIcon: { width: 104, height: 104, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
+  doneTitle: { fontSize: 20, lineHeight: 30, fontFamily: FONT.heading, color: C.heading, textAlign: 'center' },
+  doneText: { fontSize: 14, lineHeight: 20, color: C.mutedText, textAlign: 'center' },
+  stretch: { alignSelf: 'stretch' },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, elevation: 12 },
+  footerInfo: { maxWidth: '42%' },
+  footerTotal: { fontSize: 22, fontWeight: '800', color: C.heading },
+  footerNote: { fontSize: 11.5, color: C.mutedText },
+  disabled: { opacity: 0.45 },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 27 },
+  ctaText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
 });

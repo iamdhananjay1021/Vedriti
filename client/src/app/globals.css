@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #FAF6EE;
+  --bg: #FAF6F0;
   --surface: #FFFFFF;
-  --soft: #FDF3E7;
-  --border: #EFE3D0;
+  --soft: #FFF3EA;
+  --border: #F3E7DC;
   --heading: #2A170F;
   --text: #594D44;
   --muted: #877B70;
-  --saffron: #C65D24;
-  --saffron-dark: #8E2F12;
+  --saffron: #D9480F;
+  --saffron-dark: #B83A08;
   --gold: #D4AF37;
 }
 

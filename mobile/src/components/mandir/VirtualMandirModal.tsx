@@ -1,34 +1,25 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  ScrollView,
-  Dimensions,
-  Animated,
-  Vibration,
-  Share,
-  Platform,
-} from 'react-native';
+import { Modal, View, StyleSheet, TouchableOpacity, Image, ScrollView, Dimensions, Animated, Vibration, Share, useWindowDimensions } from 'react-native';
+import { Text } from '../ui/Typography';
 import {
   X,
   Flame,
   Bell,
   Sparkles,
-  Share2,
   Calendar,
   CheckCircle,
   Wind,
-  Volume2,
-  VolumeX,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SecureStore from 'expo-secure-store';
 import { THEME } from '../../constants/theme';
 import { api } from '../../services/api';
+import { useArt } from '../../constants/artwork';
+import { APP_SHARE_URL } from '../../config/api';
+import { ShareIcon } from '../common/AppIcons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HeaderIconButton, ScreenHeader } from '../common/AppHeader';
+import { SwipeBack } from '../common/SwipeBack';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,61 +27,61 @@ const DEITIES = [
   {
     id: 'shiva',
     name: 'भगवान शिव (महादेव)',
+    short: 'शिव जी',
     title: 'काशी विश्वनाथ धाम',
     mantra: 'ॐ नमः शिवाय',
     shloka: 'कर्पूरगौरं करुणावतारं संसारसारम् भुजगेन्द्रहारम्। सदावसन्तं हृदयारविन्दे भवं भवानीसहितं नमामि॥',
     meaning: 'कर्पूर के समान उज्ज्वल, करुणा के अवतार, भुजंगों के हार वाले शिव को भवानी सहित प्रणाम।',
-    image: 'https://images.unsplash.com/photo-1545128485-c400e7702796?w=800&auto=format&fit=crop&q=80',
     color: '#D97706',
   },
   {
     id: 'ganesha',
     name: 'श्री गणेश (विघ्नहर्ता)',
+    short: 'गणेश जी',
     title: 'सिद्धिविनायक धाम',
     mantra: 'ॐ गं गणपतये नमः',
     shloka: 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ। निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥',
     meaning: 'विशाल शरीर, कोटि सूर्यों के समान तेजस्वी प्रभु गणेश हमारे सभी कार्यों को निर्विघ्न करें।',
-    image: 'https://images.unsplash.com/photo-1567591414240-e2b7e5c3e601?w=800&auto=format&fit=crop&q=80',
     color: '#DC2626',
   },
   {
     id: 'hanuman',
     name: 'संकटमोचन हनुमान',
+    short: 'हनुमान जी',
     title: 'ताड़िया हनुमान मंदिर',
     mantra: 'ॐ हं हनुमते नमः',
     shloka: 'मनोजवं मारुततुल्यवेगं जितेन्द्रियं बुद्धिमतां वरिष्ठम्। वातात्मजं वानरयूथमुख्यं श्रीरामदूतं शरणं प्रपद्ये॥',
     meaning: 'मन के समान शीघ्रगामी, इन्द्रियजयी, पवनपुत्र श्रीरामदूत हनुमान जी की शरण ग्रहण करता हूँ।',
-    image: 'https://images.unsplash.com/photo-1599839575945-a9e5af0c3fa5?w=800&auto=format&fit=crop&q=80',
     color: '#EA580C',
   },
   {
     id: 'lakshmi',
     name: 'माँ महालक्ष्मी',
+    short: 'लक्ष्मी माँ',
     title: 'अष्टलक्ष्मी पावन धाम',
     mantra: 'ॐ श्रीं महालक्ष्म्यै नमः',
     shloka: 'नमस्तेऽस्तु महामाये श्रीपीठे सुरपूजिते। शङ्खचक्रगदाहस्ते महालक्ष्मि नमोऽस्तु ते॥',
     meaning: 'श्रीपीठ पर स्थित, देवताओं द्वारा पूजित, शंख-चक्र-गदाधारिणी माता महालक्ष्मी को नमन।',
-    image: 'https://images.unsplash.com/photo-1606293926075-69a00dbfde81?w=800&auto=format&fit=crop&q=80',
     color: '#CA8A04',
   },
   {
     id: 'krishna',
     name: 'श्री बांके बिहारी (कृष्ण)',
+    short: 'श्री कृष्ण',
     title: 'वृन्दावन धाम',
     mantra: 'ॐ नमो भगवते वासुदेवाय',
     shloka: 'कस्तूरीतिलकं ललाटपटले वक्षःस्थले कौस्तुभं नासाग्रे वरमौक्तिकं करतले वेणुं करे कङ्कणम्॥',
     meaning: 'माथे पर कस्तूरी तिलक, वक्ष पर कौस्तुभ मणि और करकमलों में वेणु धारण करने वाले कृष्ण को नमन।',
-    image: 'https://images.unsplash.com/photo-1582234372722-50d7ccc30ebd?w=800&auto=format&fit=crop&q=80',
     color: '#2563EB',
   },
   {
     id: 'durga',
     name: 'माँ भगवती दुर्गा',
+    short: 'दुर्गा माँ',
     title: 'शक्तिपीठ विन्ध्याचल',
     mantra: 'ॐ दुं दुर्गायै नमः',
     shloka: 'सर्वमङ्गलमाङ्गल्ये शिवे सर्वार्थसाधिके। शरण्ये त्र्यम्बके गौरि नारायणि नमोऽस्तु ते॥',
     meaning: 'सब मंगलों में मंगल, सब अर्थों को सिद्ध करने वाली, त्रिनेत्रा माँ नारायणी को सादर प्रणाम।',
-    image: 'https://images.unsplash.com/photo-1601643157091-ce5c665179ab?w=800&auto=format&fit=crop&q=80',
     color: '#B91C1C',
   },
 ];
@@ -101,10 +92,14 @@ interface Props {
 }
 
 export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
+  const insets = useSafeAreaInsets();
   const [selectedDeity, setSelectedDeity] = useState(DEITIES[0]);
+  const art = useArt();
+  const screen = useWindowDimensions();
+  const murtiWidth = Math.min(screen.width * 0.74, screen.height * 0.34, 360);
+  const murtiShape = { width: murtiWidth, height: murtiWidth * 1.22, borderTopLeftRadius: murtiWidth / 2, borderTopRightRadius: murtiWidth / 2, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 };
   const [isDiyaLit, setIsDiyaLit] = useState(false);
   const [isDhoopLit, setIsDhoopLit] = useState(false);
-  const [isChanting, setIsChanting] = useState(true);
   const [streakDays, setStreakDays] = useState(1);
   const [totalDiyaCount, setTotalDiyaCount] = useState(1);
   const [alreadyDoneToday, setAlreadyDoneToday] = useState(false);
@@ -277,7 +272,7 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
   const shareDarshan = async () => {
     try {
       await Share.share({
-        message: `🙏 ॐ वेदरीति दैनिक डिजिटल मंदिर दर्शन 🙏\n\nमैंने आज ${selectedDeity.name} के समक्ष दीप प्रज्ज्वलित कर नित्य पूजा सम्पन्न की।\n\n"${selectedDeity.shloka}"\n\nअर्थ: ${selectedDeity.meaning}\n\nआप भी अपने घर में डिजिटल मंदिर दर्शन करें: https://vedriti.com`,
+        message: `🙏 ॐ वेदरीति दैनिक डिजिटल मंदिर दर्शन 🙏\n\nमैंने आज ${selectedDeity.name} के समक्ष दीप प्रज्ज्वलित कर नित्य पूजा सम्पन्न की।\n\n"${selectedDeity.shloka}"\n\nअर्थ: ${selectedDeity.meaning}\n\nआप भी अपने घर में डिजिटल मंदिर दर्शन करें: ${APP_SHARE_URL}`,
       });
     } catch (e) {
       console.warn('Share error:', e);
@@ -291,36 +286,31 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <SwipeBack onBack={onClose}>
       <View style={styles.container}>
         {/* Divine Background Gradient */}
         <LinearGradient
-          colors={['#1c0c04', '#2a1205', '#160802']}
+          colors={['#FFF1E0', '#FFF8F0', '#FAF6F0']}
           style={StyleSheet.absoluteFill}
         />
 
         {/* Top App Bar */}
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.8}>
-            <X size={20} color="#FDE68A" />
-          </TouchableOpacity>
-
-          <View style={styles.topCenterTitle}>
-            <View style={styles.topOmRow}>
-              <Text style={styles.topOmText}>ॐ</Text>
-              <Text style={styles.topTitle}>दैनिक डिजिटल मंदिर</Text>
-            </View>
-            <Text style={styles.topSubtitle}>{selectedDeity.title}</Text>
-          </View>
-
-          <TouchableOpacity onPress={shareDarshan} style={styles.shareBtn} activeOpacity={0.8}>
-            <Share2 size={18} color="#FDE68A" />
-          </TouchableOpacity>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader
+            title={'डिजिटल मंदिर'}
+            onBack={onClose}
+            right={
+              <HeaderIconButton onPress={shareDarshan} label="Share">
+                <ShareIcon size={19} color="#E8590C" />
+              </HeaderIconButton>
+            }
+          />
         </View>
 
         {/* Nitya Puja Streak Banner */}
         <View style={styles.streakStrip}>
           <View style={styles.streakLeft}>
-            <Flame size={16} color="#F59E0B" />
+            
             <Text style={styles.streakText}>
               <Text style={styles.streakBold}>{streakDays} दिन</Text> की अखंड नित्य साधना
             </Text>
@@ -358,10 +348,13 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
                     Vibration.vibrate(25);
                   }}
                   activeOpacity={0.8}
-                  style={[styles.deityPill, isSelected && styles.deityPillSelected]}
+                  style={styles.deityPill}
                 >
+                  <View style={[styles.deityRing, isSelected && styles.deityRingSelected]}>
+                    <Image source={art(`deity.${d.id}`)} style={styles.deityThumb} />
+                  </View>
                   <Text style={[styles.deityPillText, isSelected && styles.deityPillTextSelected]}>
-                    {d.name.split('(')[0]}
+                    {d.short}
                   </Text>
                 </TouchableOpacity>
               );
@@ -382,13 +375,14 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
             </TouchableOpacity>
 
             {/* Sacred Deity Darshan Idol / Murti */}
-            <View style={styles.murtiContainer}>
-              <Image source={{ uri: selectedDeity.image }} style={styles.murtiImage} />
+            <View style={[styles.murtiContainer, murtiShape]}>
+              <Image source={art(`deity.${selectedDeity.id}`)} style={[styles.murtiImage, murtiShape]} resizeMode="cover" />
 
               {/* Glowing Aura Ring around Idol when Diya is lit */}
               <Animated.View
                 style={[
                   styles.auraRing,
+                  murtiShape,
                   {
                     opacity: auraGlow,
                     borderColor: selectedDeity.color,
@@ -422,7 +416,7 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
 
             {/* Deity Name Banner */}
             <View style={styles.deityTitleBadge}>
-              <Sparkles size={14} color="#F59E0B" />
+              
               <Text style={styles.deityNameText}>{selectedDeity.name}</Text>
             </View>
             <Text style={styles.deityMantraPill}>{selectedDeity.mantra}</Text>
@@ -439,10 +433,14 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
                     },
                   ]}
                 >
-                  <Wind size={16} color="#E2E8F0" />
+                  <Wind size={16} color="#8A7466" />
                 </Animated.View>
                 <View style={styles.dhoopStand}>
-                  <Text style={styles.dhoopStick}>{isDhoopLit ? '🔥' : '🥢'}</Text>
+                  {[-14, 0, 14].map((tilt) => (
+                    <View key={tilt} style={[styles.incense, { transform: [{ rotate: `${tilt}deg` }] }]}>
+                      <View style={[styles.incenseTip, isDhoopLit && styles.incenseTipLit]} />
+                    </View>
+                  ))}
                 </View>
                 <Text style={styles.altarLabel}>{isDhoopLit ? 'धूप प्रज्वलित' : 'धूप लगाएं'}</Text>
               </TouchableOpacity>
@@ -504,17 +502,9 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
           <View style={styles.shlokaCard}>
             <View style={styles.shlokaHeader}>
               <View style={styles.shlokaTag}>
-                <Sparkles size={13} color="#F59E0B" />
+                
                 <Text style={styles.shlokaTagText}>दैनिक पावन श्लोक</Text>
               </View>
-              <TouchableOpacity
-                onPress={() => setIsChanting(!isChanting)}
-                style={styles.chantToggle}
-                activeOpacity={0.8}
-              >
-                {isChanting ? <Volume2 size={16} color="#F59E0B" /> : <VolumeX size={16} color="#9CA3AF" />}
-                <Text style={styles.chantToggleText}>{isChanting ? 'उच्चारण' : 'मूक'}</Text>
-              </TouchableOpacity>
             </View>
 
             <Text style={styles.shlokaSanskrit}>{selectedDeity.shloka}</Text>
@@ -536,14 +526,10 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
               <Text style={styles.statNum}>{totalDiyaCount}</Text>
               <Text style={styles.statDesc}>कुल प्रज्ज्वलित दीप</Text>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statCol}>
-              <Text style={styles.statNum}>100%</Text>
-              <Text style={styles.statDesc}>पुण्य संचय</Text>
-            </View>
           </View>
         </ScrollView>
       </View>
+      </SwipeBack>
     </Modal>
   );
 };
@@ -551,57 +537,7 @@ export const VirtualMandirModal: React.FC<Props> = ({ visible, onClose }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#160802',
-  },
-  topBar: {
-    paddingTop: Platform.OS === 'ios' ? 50 : 20,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(245, 158, 11, 0.15)',
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shareBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topCenterTitle: {
-    alignItems: 'center',
-  },
-  topOmRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  topOmText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#F59E0B',
-  },
-  topTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FEF3C7',
-    letterSpacing: 0.3,
-  },
-  topSubtitle: {
-    fontSize: 11,
-    color: '#D97706',
-    marginTop: 1,
+    backgroundColor: '#FAF6F0',
   },
   streakStrip: {
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
@@ -620,11 +556,11 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontSize: 12,
-    color: '#FDE68A',
+    color: '#8A5A2B',
   },
   streakBold: {
     fontWeight: '800',
-    color: '#F59E0B',
+    color: '#D9630F',
   },
   streakPill: {},
   doneBadge: {
@@ -639,12 +575,12 @@ const styles = StyleSheet.create({
   doneText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#34D399',
+    color: '#0E7A58',
   },
   pendingText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#F59E0B',
+    color: '#D9630F',
   },
   scroll: {
     flex: 1,
@@ -658,33 +594,45 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deityPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    width: 72,
+    gap: 5,
   },
-  deityPillSelected: {
-    backgroundColor: '#F59E0B',
-    borderColor: '#D97706',
+  deityRing: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 2.5,
+    borderColor: 'transparent',
+    padding: 2,
+  },
+  deityRingSelected: {
+    borderColor: '#F4693A',
+  },
+  deityThumb: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 28,
+    backgroundColor: '#FFF1E6',
   },
   deityPillText: {
-    fontSize: 12,
+    fontSize: 11.5,
+    lineHeight: 17,
     fontWeight: '600',
-    color: '#D1D5DB',
+    color: '#6B5A4E',
+    textAlign: 'center',
   },
   deityPillTextSelected: {
-    color: '#1E1B4B',
+    color: '#C2410C',
     fontWeight: '800',
   },
   mandirFrame: {
     marginHorizontal: 16,
     marginTop: 4,
     borderRadius: 24,
-    backgroundColor: 'rgba(25, 10, 3, 0.85)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: 'rgba(245, 158, 11, 0.35)',
+    borderColor: 'rgba(244, 105, 58, 0.18)',
     alignItems: 'center',
     paddingVertical: 16,
     position: 'relative',
@@ -715,32 +663,25 @@ const styles = StyleSheet.create({
   },
   bellHint: {
     fontSize: 9,
-    color: '#F59E0B',
+    color: '#D9630F',
     marginTop: 2,
     fontWeight: '600',
   },
   murtiContainer: {
-    width: width * 0.72,
-    height: width * 0.72,
-    borderRadius: (width * 0.72) / 2,
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
+    marginTop: 40,
   },
   murtiImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: (width * 0.72) / 2,
+    borderWidth: 4,
+    borderColor: '#E8B04B',
+    backgroundColor: '#FFF1E6',
   },
   auraRing: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: (width * 0.72) / 2,
-    borderWidth: 4,
-    shadowColor: '#F59E0B',
-    shadowOpacity: 0.9,
-    shadowRadius: 20,
-    elevation: 10,
+    position: 'absolute',
+    top: 0,
+    borderWidth: 5,
   },
   flowerPetal: {
     position: 'absolute',
@@ -759,12 +700,12 @@ const styles = StyleSheet.create({
   deityNameText: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#FEF3C7',
+    color: '#3A2316',
   },
   deityMantraPill: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#F59E0B',
+    color: '#D9630F',
     marginTop: 2,
     fontStyle: 'italic',
   },
@@ -789,12 +730,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dhoopStand: {
-    height: 36,
+    height: 40,
+    flexDirection: 'row',
+    gap: 4,
     justifyContent: 'center',
+    alignItems: 'flex-end',
+  },
+  incense: {
+    width: 3,
+    height: 32,
+    borderRadius: 2,
+    backgroundColor: '#8B5E3C',
     alignItems: 'center',
   },
-  dhoopStick: {
-    fontSize: 24,
+  incenseTip: {
+    width: 5,
+    height: 8,
+    borderRadius: 3,
+    backgroundColor: '#5B4636',
+    marginTop: -3,
+  },
+  incenseTipLit: {
+    backgroundColor: '#FF6B1A',
   },
   diyaBox: {
     alignItems: 'center',
@@ -807,7 +764,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(245, 158, 11, 0.35)',
+    backgroundColor: 'rgba(244, 105, 58, 0.18)',
     zIndex: 1,
   },
   flameContainer: {
@@ -835,7 +792,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#FFF1E6',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -847,19 +804,19 @@ const styles = StyleSheet.create({
   altarLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#D1D5DB',
+    color: '#6B5A4E',
     marginTop: 6,
     textAlign: 'center',
   },
   altarLabelLit: {
-    color: '#F59E0B',
+    color: '#D9630F',
     fontWeight: '800',
   },
   shlokaCard: {
     marginHorizontal: 16,
     marginTop: 14,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(245, 158, 11, 0.2)',
     padding: 16,
@@ -878,7 +835,7 @@ const styles = StyleSheet.create({
   shlokaTagText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: '#D9630F',
   },
   chantToggle: {
     flexDirection: 'row',
@@ -891,13 +848,13 @@ const styles = StyleSheet.create({
   },
   chantToggleText: {
     fontSize: 11,
-    color: '#FDE68A',
+    color: '#8A5A2B',
     fontWeight: '600',
   },
   shlokaSanskrit: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FEF3C7',
+    color: '#3A2316',
     lineHeight: 23,
     textAlign: 'center',
   },
@@ -908,12 +865,12 @@ const styles = StyleSheet.create({
   },
   shlokaMeaning: {
     fontSize: 12,
-    color: '#D1D5DB',
+    color: '#6B5A4E',
     lineHeight: 18,
   },
   meaningLabel: {
     fontWeight: '700',
-    color: '#F59E0B',
+    color: '#D9630F',
   },
   statsCard: {
     marginHorizontal: 16,
@@ -933,11 +890,11 @@ const styles = StyleSheet.create({
   statNum: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#FEF3C7',
+    color: '#3A2316',
   },
   statDesc: {
     fontSize: 10,
-    color: '#9CA3AF',
+    color: '#8A7466',
     marginTop: 2,
   },
   statDivider: {

@@ -1,173 +1,187 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Share } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Share, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BookOpen, Share2, Sparkles } from 'lucide-react-native';
+import { MessageCircle } from 'lucide-react-native';
+import { Text } from '../ui/Typography';
+import { useLanguage } from '../../context/LanguageContext';
 import { TODAY_GEETA_SHLOKA } from '../../data/spiritualData';
+import { useAppData } from '../../context/AppDataContext';
+import { APP_SHARE_URL } from '../../config/api';
+import { ShareIcon } from '../common/AppIcons';
 
 export const GeetaSuvicharCard: React.FC = () => {
-  const shloka = TODAY_GEETA_SHLOKA;
+  const shloka = useAppData().home.geeta ?? TODAY_GEETA_SHLOKA;
+  const { language } = useLanguage();
+  const hi = language === 'hi';
+  const lesson = shloka.lesson.replace(/^जीवन सूत्र:\s*/, '');
+  const message = `श्रीमद्भगवद्गीता • अध्याय ${shloka.chapter}, श्लोक ${shloka.verse}\n\n${shloka.sanskrit}\n\nभावार्थ: ${shloka.hindi}\n\n${shloka.lesson ? `${shloka.lesson}\n\n` : ''}VedRit ऐप: ${APP_SHARE_URL}`;
 
-  const handleShare = async () => {
+  const share = async () => {
     try {
-      await Share.share({
-        message: `🙏 ॐ वेदरीति दैनिक गीता अमृत 🙏\n\nश्रीमद्भगवद्गीता - अध्याय ${shloka.chapter}, श्लोक ${shloka.verse}:\n\n"${shloka.sanskrit}"\n\nभावार्थ:\n${shloka.hindi}\n\n${shloka.lesson}\n\nसुप्रभात! आपका दिन मंगलमय हो। 🌸\nवेदरीति ऐप डाउनलोड करें: https://vedriti.com`,
-      });
+      await Share.share({ message });
     } catch (e) {
       console.warn('Share error:', e);
     }
   };
 
+  const shareOnWhatsApp = () => {
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`).catch(share);
+  };
+
   return (
-    <View style={styles.container}>
+    <View style={styles.card}>
       <LinearGradient
-        colors={['#FFFFFF', '#FAF5EC']}
-        style={[StyleSheet.absoluteFill, { borderRadius: 18 }]}
+        colors={['#F98B2C', '#E8650F', '#C2410C']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
       />
-      <View style={styles.borderBox}>
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View style={styles.iconCircle}>
-              <BookOpen size={15} color="#C65D24" />
-            </View>
-            <View>
-              <Text style={styles.title}>आज का गीता श्लोक व सुविचार</Text>
-              <Text style={styles.subtitle}>
-                श्रीमद्भगवद्गीता • अध्याय {shloka.chapter}, श्लोक {shloka.verse}
-              </Text>
-            </View>
-          </View>
+      <Text style={styles.watermark}>ॐ</Text>
 
-          <TouchableOpacity onPress={handleShare} style={styles.shareBtn} activeOpacity={0.8}>
-            <Share2 size={14} color="#C65D24" />
-            <Text style={styles.shareText}>शेयर</Text>
-          </TouchableOpacity>
+      <View style={styles.header}>
+        <Text style={styles.title}>{hi ? 'गीता श्लोक' : 'Geeta Shloka'}</Text>
+        <View style={styles.versePill}>
+          <Text style={styles.verseText}>
+            {hi ? 'गीता' : 'Gita'} {shloka.chapter}.{shloka.verse}
+          </Text>
         </View>
+      </View>
 
-        {/* Sanskrit Box */}
-        <View style={styles.sanskritBox}>
-          <Text style={styles.sanskritText}>{shloka.sanskrit}</Text>
+      <Text style={styles.sanskrit}>{shloka.sanskrit}</Text>
+
+      <View style={styles.divider} />
+
+      <Text style={styles.meaning}>{shloka.hindi}</Text>
+
+      {lesson ? (
+        <View style={styles.lesson}>
+          <Text style={styles.lessonLabel}>{hi ? 'जीवन सूत्र' : 'Life lesson'}</Text>
+          <Text style={styles.lessonText}>{lesson}</Text>
         </View>
+      ) : null}
 
-        {/* Hindi Meaning */}
-        <Text style={styles.hindiMeaning}>
-          <Text style={styles.meaningPrefix}>भावार्थ: </Text>
-          {shloka.hindi}
-        </Text>
-
-        {/* Life Lesson / Jeevan Sutra */}
-        <View style={styles.lessonStrip}>
-          <Sparkles size={13} color="#C65D24" />
-          <Text style={styles.lessonText}>{shloka.lesson}</Text>
-        </View>
+      <View style={styles.actions}>
+        <TouchableOpacity style={styles.shareButton} onPress={share} activeOpacity={0.85} accessibilityRole="button">
+          <ShareIcon size={18} color="#C2410C" />
+          <Text style={styles.shareText}>{hi ? 'शेयर करें' : 'Share'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.whatsApp}
+          onPress={shareOnWhatsApp}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="WhatsApp"
+        >
+          <MessageCircle size={22} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  card: {
     marginHorizontal: 16,
-    borderRadius: 18,
+    borderRadius: 30,
     overflow: 'hidden',
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
+    padding: 20,
   },
-  borderBox: {
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#EFE1CE',
-    padding: 16,
+  watermark: {
+    position: 'absolute',
+    right: -18,
+    top: 34,
+    fontSize: 160,
+    lineHeight: 240,
+    color: 'rgba(255, 214, 165, 0.07)',
   },
-  headerRow: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FDEBDD',
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
   },
   title: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#2A170F',
+    flex: 1,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  subtitle: {
-    fontSize: 10.5,
-    color: '#8C5A24',
-    marginTop: 0.5,
-  },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#EFE2CE',
-  },
-  shareText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#C65D24',
-  },
-  sanskritBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#F3E5D0',
-    paddingVertical: 10,
+  versePill: {
     paddingHorizontal: 12,
-    alignItems: 'center',
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
-  sanskritText: {
-    fontSize: 14,
+  verseText: {
+    fontSize: 12,
     fontWeight: '700',
-    color: '#9A3412',
-    lineHeight: 22,
+    color: '#FFF7EA',
+  },
+  sanskrit: {
+    marginTop: 20,
+    fontSize: 20,
+    lineHeight: 34,
+    fontWeight: '700',
+    color: '#FFE7C2',
     textAlign: 'center',
   },
-  hindiMeaning: {
+  divider: {
+    alignSelf: 'center',
+    width: 48,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#FFE1B5',
+    marginVertical: 16,
+  },
+  meaning: {
+    fontSize: 14,
+    lineHeight: 23,
+    color: 'rgba(255, 255, 255, 0.86)',
+    textAlign: 'center',
+  },
+  lesson: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+  },
+  lessonLabel: {
     fontSize: 12,
-    color: '#4B3621',
-    lineHeight: 18,
-    marginTop: 10,
-  },
-  meaningPrefix: {
     fontWeight: '700',
-    color: '#C65D24',
-  },
-  lessonStrip: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 10,
-    backgroundColor: 'rgba(198, 93, 36, 0.08)',
-    padding: 8,
-    borderRadius: 10,
+    color: '#FFF1D6',
+    marginBottom: 4,
   },
   lessonText: {
-    fontSize: 11,
-    color: '#8C4616',
+    fontSize: 13,
+    lineHeight: 21,
+    color: '#FFFFFF',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 16,
+  },
+  shareButton: {
     flex: 1,
-    lineHeight: 16,
-    fontWeight: '600',
+    height: 50,
+    borderRadius: 25,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFF4E6',
+  },
+  shareText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#C2410C',
+  },
+  whatsApp: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1FA855',
   },
 });
-

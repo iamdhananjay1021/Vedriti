@@ -19,7 +19,7 @@ import {
 import { adminApi, errorMessage } from '../../lib/api';
 import type { Product, ProductCategory, Puja, PujaMode, PujaPackage } from '../../lib/types';
 import { MODE_LABELS, rupees } from '../../lib/format';
-import { ImageField } from '../ImageField';
+import { GalleryField, ImageField } from '../ImageField';
 import {
   Badge,
   Button,
@@ -40,12 +40,14 @@ const lines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
 const joinLines = (v: string[]) => v.join('\n');
 
 const PRODUCT_CATEGORIES: { value: ProductCategory; label: string }[] = [
-  { value: 'PUJA_KIT', label: 'Puja Kit' },
-  { value: 'RUDRAKSHA', label: 'Rudraksha' },
-  { value: 'YANTRA', label: 'Yantra' },
-  { value: 'SAMAGRI', label: 'Samagri' },
+  { value: 'PUJA_KIT', label: 'Puja Kit (पूजन किट)' },
+  { value: 'GEMSTONE', label: 'Certified Gemstones (रत्न)' },
+  { value: 'RUDRAKSHA', label: 'Energized Rudraksha (रुद्राक्ष)' },
+  { value: 'YANTRA', label: 'Vedic Yantras (यन्त्र)' },
+  { value: 'BRACELET', label: 'Healing Bracelets & Kavach (ब्रेसलेट)' },
+  { value: 'SAMAGRI', label: 'Puja Samagri' },
   { value: 'DHOOP', label: 'Dhoop & Diya' },
-  { value: 'OTHER', label: 'Other' },
+  { value: 'OTHER', label: 'Other Spiritual Items' },
 ];
 
 const emptyPackage = (name: string): PujaPackage => ({ enabled: true, name, tagline: '', price: 0, features: [] });
@@ -613,6 +615,7 @@ function PujaEditor({ initial, onClose, onSaved, onError }: { initial: Puja; onC
         <Input className="sm:col-span-2" label="Sacred Sanskrit Mantra" value={p.sanskritMantra} onChange={(e) => set('sanskritMantra', e.target.value)} placeholder="ॐ गं गणपतये नमः" />
         <div className="sm:col-span-2">
           <ImageField label="Puja Deity Banner / Image" hint="(recommended 16:9 banner)" value={p.imageUrl} onChange={(v) => set('imageUrl', v)} />
+          <GalleryField value={p.gallery || []} onChange={(v) => set('gallery', v)} />
         </div>
         <div className="sm:col-span-2">
           <Label>Ritual Modes Available *</Label>
@@ -649,17 +652,44 @@ function PujaEditor({ initial, onClose, onSaved, onError }: { initial: Puja; onC
 }
 
 function ProductEditor({ initial, onClose, onSaved, onError }: { initial: Product; onClose: () => void; onSaved: () => void; onError: (m: string) => void }) {
-  const [p, setP] = useState<Product>(initial);
+  const [p, setP] = useState<Product>({
+    ...initial,
+    isAstroProduct: initial.isAstroProduct ?? ['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(initial.category),
+    astroType: initial.astroType || (['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(initial.category) ? initial.category : 'OTHER'),
+    rashi: initial.rashi || [],
+    planet: initial.planet || '',
+    deity: initial.deity || '',
+    origin: initial.origin || '',
+    labCertified: initial.labCertified ?? true,
+    labCertificateUrl: initial.labCertificateUrl || '',
+    carats: initial.carats || 0,
+    requiresSankalp: initial.requiresSankalp ?? ['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(initial.category),
+    wearingVidhi: initial.wearingVidhi || { day: '', time: '', finger: '', mantra: '' },
+  });
   const [items, setItems] = useState(joinLines(initial.itemsIncluded));
+  const [rashiText, setRashiText] = useState((initial.rashi || []).join(', '));
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setP((prev) => ({ ...prev, [k]: v }));
+
+  const setVidhi = (k: 'day' | 'time' | 'finger' | 'mantra', v: string) => {
+    setP((prev) => ({
+      ...prev,
+      wearingVidhi: { ...(prev.wearingVidhi || {}), [k]: v },
+    }));
+  };
 
   const save = async () => {
     if (!p.name.trim()) return onError('Name is required');
     if (p.price <= 0) return onError('Price must be more than 0');
     setSaving(true);
     try {
-      await adminApi.saveProduct({ ...p, itemsIncluded: lines(items) });
+      const rashiList = rashiText.split(',').map((s) => s.trim()).filter(Boolean);
+      await adminApi.saveProduct({
+        ...p,
+        itemsIncluded: lines(items),
+        rashi: rashiList,
+        isAstroProduct: Boolean(p.isAstroProduct),
+      });
       onSaved();
     } catch (e) {
       onError(errorMessage(e));
@@ -671,6 +701,7 @@ function ProductEditor({ initial, onClose, onSaved, onError }: { initial: Produc
   return (
     <Modal
       open
+      wide
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
@@ -690,16 +721,62 @@ function ProductEditor({ initial, onClose, onSaved, onError }: { initial: Produc
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input className="sm:col-span-2" label="Product Name *" value={p.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Complete Ganesh Puja Kit" />
-        <Input className="sm:col-span-2" label="Tagline" value={p.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="e.g. 32 pure organic samagri items" />
-        <Select label="Category" value={p.category} onChange={(e) => set('category', e.target.value as ProductCategory)} options={PRODUCT_CATEGORIES} />
-        <Input label="Badge / Ribbon" hint="(e.g. Bestseller, Pure)" value={p.badge} onChange={(e) => set('badge', e.target.value)} />
+        <Input className="sm:col-span-2" label="Product Name *" value={p.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Natural Ceylon Yellow Sapphire (श्री गुरु पुखराज)" />
+        <Input className="sm:col-span-2" label="Tagline" value={p.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="e.g. 100% प्रामाणिक, लैब प्रमाणित एवं वैदिक अभिमंत्रित" />
+        <Select
+          label="Category"
+          value={p.category}
+          onChange={(e) => {
+            const cat = e.target.value as ProductCategory;
+            const isAstro = ['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET'].includes(cat);
+            setP((prev) => ({
+              ...prev,
+              category: cat,
+              isAstroProduct: isAstro,
+              astroType: isAstro ? cat : 'OTHER',
+            }));
+          }}
+          options={PRODUCT_CATEGORIES}
+        />
+        <Input label="Badge / Ribbon" hint="(e.g. लैब प्रमाणित, 100% Natural)" value={p.badge} onChange={(e) => set('badge', e.target.value)} />
         <Input label="Selling Price (₹) *" type="number" min={0} value={p.price} onChange={(e) => set('price', Number(e.target.value))} />
         <Input label="MRP / Original Price (₹)" type="number" min={0} value={p.originalPrice} onChange={(e) => set('originalPrice', Number(e.target.value))} />
         <Input label="Stock Quantity in Warehouse *" type="number" min={0} value={p.stockQuantity} onChange={(e) => set('stockQuantity', Number(e.target.value))} />
         <Input label="Sort Order" type="number" value={p.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} />
+
+        {/* Astro / Jyotish Section */}
+        <div className="sm:col-span-2 rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+          <div className="flex items-center justify-between mb-3 border-b border-amber-200/60 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-600" />
+              <span className="font-heading font-bold text-sm text-amber-900">Astro & Vedic Spiritual Metadata</span>
+            </div>
+            <Toggle checked={Boolean(p.isAstroProduct)} onChange={(v) => set('isAstroProduct', v)} label="Astro Product" />
+          </div>
+          {p.isAstroProduct ? (
+            <div className="grid gap-3 sm:grid-cols-2 pt-1">
+              <Input label="Recommended Rashis" hint="(comma separated: e.g. धनु, मीन)" value={rashiText} onChange={(e) => setRashiText(e.target.value)} />
+              <Input label="Ruling Planet (स्वामी ग्रह)" value={p.planet || ''} onChange={(e) => set('planet', e.target.value)} placeholder="e.g. देवगुरु बृहस्पति (Jupiter)" />
+              <Input label="Presiding Deity (अधिष्ठाता देवता)" value={p.deity || ''} onChange={(e) => set('deity', e.target.value)} placeholder="e.g. भगवान श्री विष्णु / महादेव" />
+              <Input label="Provenance / Origin (उत्पत्ति स्थल)" value={p.origin || ''} onChange={(e) => set('origin', e.target.value)} placeholder="e.g. सीलोन (Ceylon) / नेपाल" />
+              <Input label="Weight / Carats / Ratti" type="number" value={p.carats || 0} onChange={(e) => set('carats', Number(e.target.value))} />
+              <Input label="Lab Certificate ID / Batch" value={p.labCertificateUrl || ''} onChange={(e) => set('labCertificateUrl', e.target.value)} placeholder="e.g. VR-LAB-PUKHRAJ-9921" />
+              <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-amber-200/50 pt-2.5">
+                <Input label="Auspicious Day (शुभ वार)" value={p.wearingVidhi?.day || ''} onChange={(e) => setVidhi('day', e.target.value)} placeholder="e.g. गुरुवार (Thursday)" />
+                <Input label="Finger to Wear (धारण अंगुली)" value={p.wearingVidhi?.finger || ''} onChange={(e) => setVidhi('finger', e.target.value)} placeholder="e.g. तर्जनी (Index Finger)" />
+                <Input className="sm:col-span-2" label="Siddh Beej Mantra (धारण मंत्र)" value={p.wearingVidhi?.mantra || ''} onChange={(e) => setVidhi('mantra', e.target.value)} placeholder="e.g. ॐ ग्रां ग्रीं ग्रौं सः गुरवे नमः" />
+              </div>
+              <div className="sm:col-span-2 flex items-center gap-6 mt-1">
+                <Toggle checked={p.labCertified ?? true} onChange={(v) => set('labCertified', v)} label="Govt. Lab Certified" />
+                <Toggle checked={p.requiresSankalp ?? true} onChange={(v) => set('requiresSankalp', v)} label="Free Name/Gotra Abhimantran" />
+              </div>
+            </div>
+          ) : null}
+        </div>
+
         <div className="sm:col-span-2">
           <ImageField label="Product Photo" hint="(square photo recommended)" aspect="aspect-square" value={p.imageUrl} onChange={(v) => set('imageUrl', v)} />
+          <GalleryField value={p.gallery || []} onChange={(v) => set('gallery', v)} />
         </div>
         <Textarea className="sm:col-span-2" label="Description" value={p.description} onChange={(e) => set('description', e.target.value)} />
         <Textarea className="sm:col-span-2" label="Items Included in Package" hint="(one per line)" value={items} onChange={(e) => setItems(e.target.value)} />

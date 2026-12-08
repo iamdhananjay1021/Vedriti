@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { unregisterPush } from '../services/push';
 import { api, FamilyMemberInput, onUnauthorized, ProfileUpdate } from '../services/api';
 import { session } from '../services/session';
 import type { AuthResult, UserProfile } from '../types/api';
@@ -102,6 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterPush();
     await signOutLocally();
   }, [signOutLocally]);
 

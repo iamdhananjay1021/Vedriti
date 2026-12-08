@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Compass, MapPin, ShieldCheck, User } from 'lucide-react-native';
+import { Compass, MapPin, ShieldCheck, User } from 'lucide-react-native';
 import { THEME } from '../constants/theme';
 import { Button, Chips, DateField, Field } from '../components/ui';
 import { KeyboardAwareScrollView } from '../components/ui/KeyboardAwareScrollView';
 import { useAuth } from '../context/AuthContext';
 import type { Gender } from '../types/api';
 import { isValidPhone, isValidPin, localPhone } from '../utils/format';
+import { BackIcon } from '../components/common/AppIcons';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana',
@@ -115,9 +117,7 @@ export const ProfileOnboardingScreen: React.FC<Props> = ({ onSkip }) => {
 
   const renderIntro = () => (
     <View style={styles.introWrap}>
-      <View style={styles.introBadge}>
-        <ShieldCheck size={28} color={C.primarySaffron} />
-      </View>
+      
       <Text style={styles.introTitle}>Complete your profile</Text>
       <Text style={styles.introSub}>A few quick details help Pandit Ji prepare your sankalp, kundli and deliveries. It takes about a minute.</Text>
 
@@ -274,7 +274,7 @@ export const ProfileOnboardingScreen: React.FC<Props> = ({ onSkip }) => {
         <View style={styles.flex}>
           <View style={styles.topBar}>
             <TouchableOpacity onPress={back} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
-              <ArrowLeft size={20} color={C.heading} />
+              <BackIcon size={20} color={C.heading} />
             </TouchableOpacity>
             <View style={styles.progress}>
               {[1, 2, 3].map((n) => (

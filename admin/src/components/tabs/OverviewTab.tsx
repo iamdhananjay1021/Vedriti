@@ -64,7 +64,7 @@ const I18N = {
     tithi: 'Tithi (Lunar Day)',
     nakshatra: 'Nakshatra (Constellation)',
     yoga: 'Auspicious Yoga',
-    pakshaSamvat: 'Paksha & Samvat',
+    pakshaSamvat: 'Paksha & Month',
     abhijit: 'Abhijit Muhurat',
     rahuKaal: 'Rahu Kaal (Inauspicious)',
     todaysBookings: "Today's Bookings",
@@ -117,7 +117,7 @@ const I18N = {
     tithi: 'दैनिक तिथि',
     nakshatra: 'नक्षत्र',
     yoga: 'शुभ योग',
-    pakshaSamvat: 'पक्ष एवं संवत',
+    pakshaSamvat: 'पक्ष व मास',
     abhijit: 'अभिजीत मुहूर्त',
     rahuKaal: 'राहुकाल (वर्जित)',
     todaysBookings: 'आज के अनुष्ठान',
@@ -203,14 +203,6 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
   const kundliShare = Math.round(((stats.revenue.kundli || 0) / totalRev) * 100);
 
   // Helper to remove redundant english brackets when displaying in hindi/clean format
-  const cleanPanchangText = (text?: string) => {
-    if (!text) return '—';
-    if (lang === 'hi') {
-      return text.replace(/\s*\([^)]*\)/g, '').trim();
-    }
-    return text.trim();
-  };
-
   const tiles = [
     {
       label: t.todaysBookings,
@@ -337,16 +329,10 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
                 {t.panchangTitle}
               </span>
               <span className="text-xs font-bold text-[var(--text-secondary)]">
-                • {panchang.date}
+                • {panchang.date} • {panchang.en.city}
               </span>
             </div>
 
-            {panchang.isAbhijitActiveNow ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-3 py-1 text-xs font-extrabold text-green-800 dark:text-green-300 shadow-xs">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
-                {t.activeMuhurat}
-              </span>
-            ) : null}
           </div>
 
           {/* 4 Dedicated Vedic Cards */}
@@ -358,7 +344,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
                 <span>{t.tithi}</span>
               </div>
               <p className="mt-1.5 text-sm sm:text-base font-heading font-extrabold text-[var(--text-primary)]">
-                {cleanPanchangText(panchang.tithi)}
+                {lang === 'hi' ? panchang.tithi : panchang.en.tithi}
               </p>
             </div>
 
@@ -369,7 +355,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
                 <span>{t.nakshatra}</span>
               </div>
               <p className="mt-1.5 text-sm sm:text-base font-heading font-extrabold text-[var(--saffron)]">
-                {cleanPanchangText(panchang.nakshatra)}
+                {lang === 'hi' ? panchang.nakshatra : panchang.en.nakshatra}
               </p>
             </div>
 
@@ -380,7 +366,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
                 <span>{t.yoga}</span>
               </div>
               <p className="mt-1.5 text-sm sm:text-base font-heading font-extrabold text-emerald-700 dark:text-emerald-300">
-                {cleanPanchangText(panchang.yoga)}
+                {lang === 'hi' ? panchang.yoga : panchang.en.yoga}
               </p>
             </div>
 
@@ -391,7 +377,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
                 <span>{t.pakshaSamvat}</span>
               </div>
               <p className="mt-1.5 text-xs sm:text-sm font-heading font-bold text-[var(--text-primary)] truncate">
-                {cleanPanchangText(panchang.paksha)} • {cleanPanchangText(panchang.vikramSamvat)}
+                {lang === 'hi' ? `${panchang.paksha} • ${panchang.month}` : `${panchang.en.paksha} • ${panchang.en.month}`}
               </p>
             </div>
           </div>
@@ -427,9 +413,9 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: AdminTab) => voi
           </div>
 
           {/* Auspicious Blessing Quote */}
-          {panchang.auspiciousMessage ? (
+          {panchang.note ? (
             <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]/60 px-4 py-3 text-xs font-medium italic text-[var(--text-secondary)] shadow-xs">
-              &ldquo;{panchang.auspiciousMessage}&rdquo;
+              &ldquo;{panchang.note}&rdquo;
             </div>
           ) : null}
         </Card>

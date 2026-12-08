@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import { LegalPage, SUPPORT_EMAIL } from '../../components/LegalPage';
+import { LegalPage } from '../../components/LegalPage';
+import { publicContact } from '../../lib/publicContact';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy • VedRit',
   description: 'How the VedRit app collects, uses and protects your information.',
 };
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  const { email } = await publicContact();
   return (
     <LegalPage title="Privacy Policy" updated="30 October 2026">
       <p>
@@ -24,6 +26,8 @@ export default function PrivacyPolicyPage() {
         <li><strong>Delivery details:</strong> postal address and pincode for prasad and product delivery.</li>
         <li><strong>Order &amp; payment records:</strong> what you booked or bought, amounts and payment status. Card, UPI and bank details are entered directly with our payment partner Razorpay and are never stored by us.</li>
         <li><strong>AI assistant messages:</strong> questions you type into the Vedic AI chat.</li>
+        <li><strong>Live chat messages:</strong> messages and photos you exchange with Pandit Ji in the app.</li>
+        <li><strong>Notification token:</strong> a device identifier used to send you booking, order and chat notifications.</li>
         <li><strong>Technical data:</strong> basic device and network information needed to run the app and prevent abuse.</li>
       </ul>
 
@@ -42,7 +46,8 @@ export default function PrivacyPolicyPage() {
       <ul>
         <li><strong>Acharyas / pandits</strong> performing your puja or preparing your kundli receive the details needed for that service.</li>
         <li><strong>Razorpay</strong> processes payments under its own privacy policy.</li>
-        <li><strong>Google (Gemini API)</strong> processes AI assistant questions to generate answers.</li>
+        <li><strong>Expo and Google (Firebase Cloud Messaging)</strong> deliver app notifications.</li>
+        <li><strong>Google (Gemini API)</strong> processes AI assistant questions, with your first name, gotra, rashi, nakshatra and city where saved, to generate answers.</li>
         <li><strong>Resend</strong> (email) and our SMS provider deliver one-time login codes to your email or mobile.</li>
         <li><strong>Courier partners</strong> receive your name, phone and address to deliver orders.</li>
         <li><strong>Hosting and database providers</strong> that store data on our behalf.</li>
@@ -70,7 +75,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions or grievances: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        Questions or grievances: <a href={`mailto:${email}`}>{email}</a>
       </p>
     </LegalPage>
   );

@@ -1,33 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  Animated,
-  Vibration,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import {
-  X,
-  RotateCcw,
-  Sparkles,
-  Award,
-  Volume2,
-  VolumeX,
-  Check,
-  ChevronRight,
-  Flame,
-} from 'lucide-react-native';
+import { Modal, View, Image, StyleSheet, TouchableOpacity, Animated, Vibration, Platform, ScrollView, useWindowDimensions } from 'react-native';
+import { Text } from '../ui/Typography';
+import { RotateCcw } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useArt } from '../../constants/artwork';
+import { HeaderIconButton, ScreenHeader } from '../common/AppHeader';
+import { SwipeBack } from '../common/SwipeBack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const { width } = Dimensions.get('window');
 
 interface MantraItem {
   id: string;
@@ -123,6 +106,7 @@ interface Props {
 
 export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
   const { language } = useLanguage();
+  const insets = useSafeAreaInsets();
   const isHi = language === 'hi';
 
   const [selectedMantra, setSelectedMantra] = useState<MantraItem>(MANTRAS[0]);
@@ -130,9 +114,9 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
   const [currentCount, setCurrentCount] = useState<number>(0);
   const [completedMalas, setCompletedMalas] = useState<number>(0);
   const [totalLifetimeChants, setTotalLifetimeChants] = useState<number>(0);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [hapticIntensity, setHapticIntensity] = useState<'SOFT' | 'MEDIUM' | 'STRONG'>('MEDIUM');
-  const [showMantraPicker, setShowMantraPicker] = useState<boolean>(false);
+  const art = useArt();
+  const screen = useWindowDimensions();
 
   // Animation values
   const beadScale = useRef(new Animated.Value(1)).current;
@@ -191,10 +175,12 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
 
   // Render bead dots around circle (16 dots)
   const BEAD_COUNT = 16;
-  const RADIUS = width * 0.38;
+  const RADIUS = Math.round(Math.min(screen.width * 0.4, screen.height * 0.21, 200));
+  const DIAL = Math.round(RADIUS * 1.42);
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <SwipeBack onBack={onClose}>
       <View style={styles.container}>
         {/* Serene Sandalwood & Ivory Canvas */}
         <LinearGradient
@@ -203,58 +189,48 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
         />
 
         {/* Top Header Bar */}
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} style={styles.iconBtn} activeOpacity={0.8}>
-            <X size={18} color="#2A170F" />
-          </TouchableOpacity>
-
-          <View style={styles.topTitleBox}>
-            <Text style={styles.topTitle}>
-              {isHi ? `${targetCount} मनके साधना` : `${targetCount} Sacred Beads Sadhana`}
-            </Text>
-            <Text style={styles.topSubtitle}>
-              {isHi ? 'स्मार्ट रुद्राक्ष जप माला' : 'Smart Rudraksha Mala Counter'}
-            </Text>
-          </View>
-
-          <View style={styles.topActions}>
-            <TouchableOpacity onPress={handleReset} style={styles.iconBtn} activeOpacity={0.8}>
-              <RotateCcw size={16} color="#786B60" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setSoundEnabled(!soundEnabled)}
-              style={styles.iconBtn}
-              activeOpacity={0.8}
-            >
-              {soundEnabled ? <Volume2 size={16} color="#C65D24" /> : <VolumeX size={16} color="#786B60" />}
-            </TouchableOpacity>
-          </View>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader
+            title={isHi ? 'जप माला' : 'Japa Mala'}
+            onBack={onClose}
+            right={
+              <>
+                <HeaderIconButton onPress={handleReset} label="Reset">
+                  <RotateCcw size={18} color="#786B60" />
+                </HeaderIconButton>
+              </>
+            }
+          />
         </View>
 
-        {/* Mantra Selector Bar */}
-        <TouchableOpacity
-          onPress={() => setShowMantraPicker(true)}
-          style={styles.mantraSelectBar}
-          activeOpacity={0.85}
-        >
-          <View style={styles.mantraSelectLeft}>
-            <View style={styles.mantraFlameIcon}>
-              <Flame size={14} color="#C65D24" />
-            </View>
-            <View style={styles.mantraTextCol}>
-              <Text style={styles.mantraSelectName} numberOfLines={1}>
-                {selectedMantra.name}
-              </Text>
-              <Text style={styles.mantraSelectDeity} numberOfLines={1}>
-                {selectedMantra.deity}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.mantraChangeTag}>
-            <Text style={styles.mantraChangeText}>{isHi ? 'मन्त्र बदलें' : 'Change'}</Text>
-            <ChevronRight size={13} color="#C65D24" />
-          </View>
-        </TouchableOpacity>
+        <View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mantraRow}>
+            {MANTRAS.map((m) => {
+              const isCur = m.id === selectedMantra.id;
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  onPress={() => {
+                    setSelectedMantra(m);
+                    setCurrentCount(0);
+                    triggerHaptic();
+                  }}
+                  style={styles.mantraItem}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={m.name}
+                >
+                  <View style={[styles.mantraRing, isCur && styles.mantraRingActive]}>
+                    <Image source={art(`mantra.${m.id}`)} style={styles.mantraThumb} />
+                  </View>
+                  <Text style={[styles.mantraItemName, isCur && styles.mantraItemNameActive]} numberOfLines={2}>
+                    {m.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {/* Sanskrit Shloka Box */}
         <View style={styles.mantraTextBox}>
@@ -315,23 +291,21 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
             activeOpacity={0.88}
             style={styles.touchArea}
           >
-            <Animated.View style={[styles.mainDial, { transform: [{ scale: beadScale }] }]}>
+            <Animated.View style={[styles.mainDial, { width: DIAL, height: DIAL, borderRadius: DIAL / 2, transform: [{ scale: beadScale }] }]}>
+              <Image source={art(`mantra.${selectedMantra.id}`)} style={styles.dialImage} resizeMode="cover" />
               <LinearGradient
-                colors={['#D96B27', '#B84E18', '#96390C']}
+                colors={['rgba(255,138,61,0.12)', 'rgba(194,65,12,0.45)', 'rgba(154,52,18,0.88)']}
                 style={StyleSheet.absoluteFill}
               />
-              <Text style={styles.dialOm}>ॐ</Text>
               <Text style={styles.dialCount}>{currentCount}</Text>
               <Text style={styles.dialTarget}>
                 {isHi ? `लक्ष्य: ${targetCount}` : `Target: ${targetCount}`}
               </Text>
             </Animated.View>
           </TouchableOpacity>
-
-          <Text style={styles.touchPrompt}>
-            {isHi ? 'स्पर्श करें अथवा मनका आगे बढ़ाएं' : 'Tap dial or swipe bead to chant'}
-          </Text>
         </View>
+
+        <Text style={styles.touchPrompt}>{isHi ? 'जप के लिए स्पर्श करें' : 'Tap to chant'}</Text>
 
         {/* Mala Progress Bar */}
         <View style={styles.progressSection}>
@@ -349,9 +323,7 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
         {/* Bottom Stats Footer */}
         <View style={styles.bottomStatsBar}>
           <View style={styles.statItem}>
-            <View style={styles.statIconBox}>
-              <Award size={13} color="#C65D24" />
-            </View>
+            
             <Text style={styles.statVal}>{completedMalas}</Text>
             <Text style={styles.statSub}>{isHi ? 'संपूर्ण माला' : 'Malas Done'}</Text>
           </View>
@@ -359,9 +331,7 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
           <View style={styles.statDivider} />
 
           <View style={styles.statItem}>
-            <View style={styles.statIconBox}>
-              <Sparkles size={13} color="#C65D24" />
-            </View>
+            
             <Text style={styles.statVal}>{totalLifetimeChants}</Text>
             <Text style={styles.statSub}>{isHi ? 'कुल पावन जप' : 'Total Japa'}</Text>
           </View>
@@ -379,65 +349,13 @@ export const SmartJapaModal: React.FC<Props> = ({ visible, onClose }) => {
             style={styles.statItem}
             activeOpacity={0.8}
           >
-            <Text style={styles.hapticVal}>{hapticIntensity}</Text>
-            <Text style={styles.statSub}>{isHi ? 'कंपन (Haptic)' : 'Haptic Feel'}</Text>
+            <Text style={styles.hapticVal}>{isHi ? { SOFT: 'धीमा', MEDIUM: 'मध्यम', STRONG: 'तेज़' }[hapticIntensity] : hapticIntensity}</Text>
+            <Text style={styles.statSub}>{isHi ? 'कंपन' : 'Vibration'}</Text>
           </TouchableOpacity>
         </View>
 
-        {/* MANTRA PICKER BOTTOM SHEET MODAL */}
-        <Modal
-          visible={showMantraPicker}
-          animationType="slide"
-          transparent
-          onRequestClose={() => setShowMantraPicker(false)}
-        >
-          <View style={styles.pickerBackdrop}>
-            <View style={styles.pickerCard}>
-              <View style={styles.pickerHeader}>
-                <Text style={styles.pickerTitle}>
-                  {isHi ? 'पवित्र वैदिक मन्त्र चयन' : 'Select Sacred Mantra'}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setShowMantraPicker(false)}
-                  style={styles.pickerClose}
-                  activeOpacity={0.8}
-                >
-                  <X size={18} color="#786B60" />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
-                {MANTRAS.map((m) => {
-                  const isCur = m.id === selectedMantra.id;
-                  return (
-                    <TouchableOpacity
-                      key={m.id}
-                      onPress={() => {
-                        setSelectedMantra(m);
-                        setShowMantraPicker(false);
-                        triggerHaptic();
-                      }}
-                      style={[styles.mantraOption, isCur && styles.mantraOptionActive]}
-                      activeOpacity={0.8}
-                    >
-                      <View style={styles.mantraOptLeft}>
-                        <Text style={[styles.mantraOptName, isCur && styles.mantraOptNameActive]}>
-                          {m.name}
-                        </Text>
-                        <Text style={styles.mantraOptDeity}>{m.deity}</Text>
-                        <Text style={styles.mantraOptSanskrit} numberOfLines={1}>
-                          {m.sanskrit}
-                        </Text>
-                      </View>
-                      {isCur && <Check size={18} color="#C65D24" />}
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
       </View>
+      </SwipeBack>
     </Modal>
   );
 };
@@ -447,106 +365,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFDF9',
   },
-  topBar: {
-    paddingTop: Platform.OS === 'ios' ? 52 : 24,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: '#EFE7DD',
-    backgroundColor: '#FFFFFF',
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FAF5ED',
-    borderWidth: 1,
-    borderColor: '#EFE4D2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topTitleBox: {
-    alignItems: 'center',
-  },
-  topTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  topSubtitle: {
-    fontSize: 11,
-    color: '#786B60',
-    marginTop: 1,
-  },
-  topActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  mantraSelectBar: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#EFE3D8',
-    shadowColor: '#382016',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  mantraSelectLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  mantraFlameIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#FEF3EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mantraTextCol: {
-    flex: 1,
-  },
-  mantraSelectName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  mantraSelectDeity: {
-    fontSize: 10.5,
-    color: '#786B60',
-    marginTop: 1,
-  },
-  mantraChangeTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: '#FEF3EB',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#F5DDC7',
-  },
-  mantraChangeText: {
-    fontSize: 10.5,
-    fontWeight: '600',
-    color: '#C65D24',
-  },
+  mantraRow: { paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
+  mantraItem: { width: 86, alignItems: 'center', gap: 5 },
+  mantraRing: { width: 68, height: 68, borderRadius: 34, borderWidth: 2.5, borderColor: 'transparent', padding: 2 },
+  mantraRingActive: { borderColor: '#F4693A' },
+  mantraThumb: { width: '100%', height: '100%', borderRadius: 30, backgroundColor: '#FFF1E6' },
+  mantraItemName: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: '#6B5A4E', textAlign: 'center' },
+  mantraItemNameActive: { color: '#C2410C', fontWeight: '800' },
   mantraTextBox: {
     marginHorizontal: 16,
     marginTop: 10,
@@ -632,13 +457,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   mainDial: {
-    width: width * 0.44,
-    height: width * 0.44,
-    borderRadius: (width * 0.44) / 2,
     overflow: 'hidden',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
+    justifyContent: 'flex-end',
+    paddingBottom: 14,
+    borderWidth: 4,
     borderColor: '#FDEBDD',
     shadowColor: '#C65D24',
     shadowOffset: { width: 0, height: 4 },
@@ -646,11 +469,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 3,
   },
-  dialOm: {
-    fontSize: 22,
-    color: 'rgba(255, 255, 255, 0.85)',
-    lineHeight: 28,
-  },
+  dialImage: { position: 'absolute', width: '100%', height: '100%' },
   dialCount: {
     fontSize: 42,
     fontWeight: '700',
@@ -666,7 +485,8 @@ const styles = StyleSheet.create({
   touchPrompt: {
     fontSize: 11,
     color: '#8A7D70',
-    marginTop: 18,
+    textAlign: 'center',
+    marginBottom: 12,
     fontWeight: '500',
   },
   progressSection: {
@@ -736,85 +556,5 @@ const styles = StyleSheet.create({
     width: 1,
     height: 28,
     backgroundColor: '#EFE7DD',
-  },
-
-  // Picker Modal
-  pickerBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  pickerCard: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
-    maxHeight: '75%',
-  },
-  pickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0E8DE',
-  },
-  pickerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#2A170F',
-  },
-  pickerClose: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FAF5ED',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickerScroll: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  mantraOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#F0E8DE',
-    marginBottom: 8,
-    backgroundColor: '#FFFFFF',
-  },
-  mantraOptionActive: {
-    borderColor: '#C65D24',
-    backgroundColor: '#FEF3EB',
-  },
-  mantraOptLeft: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  mantraOptName: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: '#2A170F',
-  },
-  mantraOptNameActive: {
-    color: '#C65D24',
-    fontWeight: '700',
-  },
-  mantraOptDeity: {
-    fontSize: 11,
-    color: '#786B60',
-    marginTop: 2,
-  },
-  mantraOptSanskrit: {
-    fontSize: 12,
-    color: '#9A3412',
-    marginTop: 3,
   },
 });

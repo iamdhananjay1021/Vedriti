@@ -19,6 +19,8 @@ import type {
   Order,
   Paged,
   PanchangData,
+  PanditThreadDetail,
+  PanditThreadItem,
   Product,
   Puja,
   Settings,
@@ -180,6 +182,25 @@ export const adminApi = {
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new ApiError(json?.message || 'Upload failed', res.status);
     return json.data as { id: string; url: string };
+  },
+
+  panditChats: () => request<PanditThreadItem[]>('GET', '/admin/pandit-chats'),
+  panditChat: (userId: string) => request<PanditThreadDetail>('GET', `/admin/pandit-chats/${userId}`),
+  replyPanditChat: (userId: string, text: string) => request<unknown>('POST', `/admin/pandit-chats/${userId}`, { text }),
+
+  replyPanditPhoto: async (userId: string, blob: Blob) => {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/admin/pandit-chats/${userId}/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type, Authorization: `Bearer ${tokenStore.get() ?? ''}` },
+        body: blob,
+      });
+    } catch {
+      throw new ApiError('Cannot reach the server. Check your internet connection.', 0);
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(json?.message || 'Could not send the photo', res.status);
   },
 
   // Vedic AI Chat Inquiries

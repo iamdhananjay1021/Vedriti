@@ -8,6 +8,10 @@ import type { Banner, BannerTarget, HomeSettings } from '../../lib/types';
 import { formatDate, todayIst } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Modal, Select, Spinner, Textarea, Toggle, useToast } from '../ui';
 import { ImageField } from '../ImageField';
+import { LayoutCard, PanditProfileCard, QuickActionsCard, TestimonialsCard, SECTION_META, ACTION_META } from './HomeExtras';
+import type { PanditProfile } from './HomeExtras';
+import { FestivalsCard, GeetaCard, PanchangCityCard, RashifalCard } from './DailyContentCards';
+import { AppImagesCard } from './AppImagesCard';
 
 const TARGETS: { value: BannerTarget; label: string }[] = [
   { value: 'NONE', label: 'No action (display only)' },
@@ -31,18 +35,12 @@ const emptyBanner = (): Banner => ({
   sortOrder: 0,
 });
 
-const SECTION_LABELS: { key: keyof HomeSettings['sections']; label: string }[] = [
-  { key: 'popularPujas', label: 'Popular pujas' },
-  { key: 'kits', label: 'Puja kits' },
-  { key: 'kundli', label: 'Kundli promo' },
-  { key: 'pandit', label: 'Pandit Ji profile card' },
-  { key: 'japa', label: 'Mantra japa counter' },
-];
-
 export function HomeTab() {
   const [editing, setEditing] = useState<Banner | null>(null);
   const [saving, setSaving] = useState(false);
   const [home, setHome] = useState<HomeSettings | null>(null);
+  const [profile, setProfile] = useState<PanditProfile | null>(null);
+  const [city, setCity] = useState<string | null>(null);
   const toast = useToast();
 
   const fetcher = useCallback(async () => {
@@ -51,18 +49,42 @@ export function HomeTab() {
   }, []);
   const { data, error, reload } = useLoader(fetcher);
 
-  const current = home ?? data?.settings.home ?? null;
+  const normalize = (h: HomeSettings): HomeSettings => ({
+    ...h,
+    sectionOrder: [...new Set([...(h.sectionOrder || []).filter((k) => SECTION_META[k]), ...Object.keys(SECTION_META)])],
+    quickActions: [
+      ...(h.quickActions || []).filter((a) => ACTION_META[a.id]),
+      ...Object.keys(ACTION_META).filter((id) => !(h.quickActions || []).some((a) => a.id === id)).map((id) => ({ id, enabled: true })),
+    ],
+    pandit: h.pandit || { photoUrl: '', languages: [], specialities: [], quote: '', showStats: true, stats: [] },
+    testimonials: h.testimonials || [],
+    festivals: h.festivals || [],
+    images: h.images || [],
+    geeta: { chapter: h.geeta?.chapter || 0, verse: h.geeta?.verse || 0, sanskrit: h.geeta?.sanskrit || '', hindi: h.geeta?.hindi || '', lesson: h.geeta?.lesson || '' },
+    rashifal: { date: h.rashifal?.date || '', items: h.rashifal?.items || [] },
+  });
+  const current = home ?? (data ? normalize(data.settings.home) : null);
+  const currentProfile: PanditProfile | null =
+    profile ?? (data ? { panditName: data.settings.panditName, panditTitle: data.settings.panditTitle, panditBio: data.settings.panditBio, experienceYears: data.settings.experienceYears } : null);
   const update = (next: HomeSettings) => setHome(next);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data || !current) return <Spinner />;
+  if (!data || !current || !currentProfile) return <Spinner />;
 
   const saveHome = async () => {
     setSaving(true);
     try {
-      await adminApi.saveSettings({ home: current });
+      const cleaned: HomeSettings = {
+        ...current,
+        pandit: { ...current.pandit, stats: current.pandit.stats.filter((s) => s.label.trim() && s.value.trim()) },
+        testimonials: current.testimonials.filter((t) => t.name.trim() && t.text.trim().length >= 5),
+        festivals: current.festivals.filter((f) => f.date && f.name.trim().length >= 2),
+      };
+      await adminApi.saveSettings({ home: cleaned, ...currentProfile, panchangCity: city ?? data.settings.panchangCity ?? 'varanasi' });
       toast.ok('Home screen updated');
       setHome(null);
+      setProfile(null);
+      setCity(null);
       reload();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -219,9 +241,9 @@ export function HomeTab() {
       <Card className="space-y-4 p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
           <div>
-            <h2 className="font-heading font-bold text-lg text-[var(--text-primary)]">Live Vedic Panchang Override</h2>
+            <h2 className="font-heading font-bold text-lg text-[var(--text-primary)]">Panchang correction (optional)</h2>
             <p className="text-xs font-medium text-[var(--text-secondary)]">
-              Manual Panchang data shown in app on the specified date. {pg.date && pg.date !== today ? 'Current saved date is not today.' : ''}
+              The app already shows today's calculated panchang. Fill only the values you want to change for a date. {pg.date && pg.date !== today ? 'Current saved date is not today.' : ''}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -251,22 +273,16 @@ export function HomeTab() {
         </div>
       </Card>
 
-      <Card className="space-y-4 p-5 sm:p-6 shadow-sm">
-        <h2 className="font-heading font-bold text-lg text-[var(--text-primary)] border-b border-[var(--border-color)] pb-3">
-          Mobile App Home Sections Visibility
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {SECTION_LABELS.map(({ key, label }) => (
-            <div key={key} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 shadow-2xs">
-              <Toggle
-                checked={current.sections[key]}
-                onChange={(v) => update({ ...current, sections: { ...current.sections, [key]: v } })}
-                label={label}
-              />
-            </div>
-          ))}
-        </div>
-      </Card>
+      <PanchangCityCard city={city ?? data.settings.panchangCity ?? 'varanasi'} onCity={setCity} />
+      <FestivalsCard home={current} onHome={update} pujas={data.pujas} />
+      <RashifalCard home={current} onHome={update} />
+      <GeetaCard home={current} onHome={update} />
+      <AppImagesCard home={current} onHome={update} />
+
+      <LayoutCard home={current} onHome={update} />
+      <QuickActionsCard home={current} onHome={update} />
+      <PanditProfileCard home={current} profile={currentProfile} onHome={update} onProfile={setProfile} />
+      <TestimonialsCard home={current} onHome={update} />
 
       {/* Floating Save Action Bar */}
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-md p-3.5 md:left-64 shadow-lg">

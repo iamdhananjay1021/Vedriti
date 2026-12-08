@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../ui/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Award, CalendarCheck, MessageCircle } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
@@ -28,7 +29,7 @@ export const PanditProfileSection: React.FC<Props> = ({ onBookAppointment }) => 
             {settings.panditTitle ? <Text style={styles.title}>{settings.panditTitle}</Text> : null}
             {settings.experienceYears ? (
               <View style={styles.badge}>
-                <Award size={12} color="#C65D24" />
+                
                 <Text style={styles.badgeText}>{settings.experienceYears}+ वर्ष का वैदिक अनुभव</Text>
               </View>
             ) : null}

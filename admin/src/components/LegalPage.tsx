@@ -1,7 +1,5 @@
 import React from 'react';
 
-export const SUPPORT_EMAIL = 'officialvedrit@gmail.com';
-
 interface LegalPageProps {
   title: string;
   updated: string;

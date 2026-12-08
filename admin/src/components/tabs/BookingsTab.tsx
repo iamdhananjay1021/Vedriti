@@ -915,6 +915,8 @@ function RescheduleModal({
  * Printable Sacred Sankalp Patra & Ritual Receipt
  */
 function PrintSankalpPatraModal({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+  const settingsFetcher = useCallback(() => adminApi.settings(), []);
+  const { data: business } = useLoader(settingsFetcher);
   const handlePrint = () => {
     window.print();
   };
@@ -952,7 +954,7 @@ function PrintSankalpPatraModal({ booking, onClose }: { booking: Booking; onClos
               VedRit Sacred Consecration & Puja Receipt
             </p>
             <p className="text-[11px] text-slate-600 mt-1">
-              श्री काशी विश्वनाथ पावन धाम, वाराणसी • www.vedrit.in
+              {[business?.templeAddress, 'www.vedrit.in'].filter(Boolean).join(' • ')}
             </p>
           </div>
 
