@@ -1,79 +1,47 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { Text } from '../components/ui/Typography';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { THEME } from '../constants/theme';
+import { BrandMark } from '../components/common/BrandLogo';
+
+const MARK = 132;
+const RING = 176;
 
 export const SplashScreen: React.FC = () => {
-  const scale = useRef(new Animated.Value(0.7)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const reveal = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }),
-    ]).start();
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    );
+    Animated.timing(reveal, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1900, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [opacity, scale, glow]);
+  }, [pulse, reveal]);
 
-  const glowScale = glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
-  const glowOpacity = glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.55] });
+  const ring = (from: number, to: number) => ({
+    opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.5, 0] }),
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) }],
+  });
 
   return (
-    <LinearGradient colors={['#FFF8EC', '#FBE7C6', '#F4D29C']} style={styles.container}>
-      <View style={styles.center}>
-        <Animated.View style={[styles.glow, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]} />
-        <Animated.View style={[styles.circle, { opacity, transform: [{ scale }] }]}>
-          <Text style={styles.om} accessibilityLabel="Om">
-            ॐ
-          </Text>
+    <LinearGradient colors={['#FFF6F2', '#FFF6F2', '#FFDFD1']} locations={[0, 0.55, 1]} style={styles.container}>
+      <View style={styles.stage}>
+        <Animated.View style={[styles.ring, ring(0.8, 1.45)]} />
+        <Animated.View style={[styles.ring, ring(0.8, 2)]} />
+        <BrandMark size={MARK} />
+        <Animated.View
+          style={[styles.word, { opacity: reveal, transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}
+        >
+          <Image source={require('../../assets/images/wordmark.png')} style={styles.wordImage} fadeDuration={0} accessibilityLabel="VedRit" />
         </Animated.View>
-        <Animated.Text style={[styles.brand, { opacity }]}>VedRit</Animated.Text>
       </View>
-      <Animated.Text style={[styles.footer, { opacity }]}>श्रद्धा • संकल्प • सिद्धि</Animated.Text>
     </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  center: { alignItems: 'center' },
-  glow: {
-    position: 'absolute',
-    top: -20,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: THEME.colors.gold,
-  },
-  circle: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: THEME.colors.primarySaffron,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: THEME.colors.goldLight,
-    ...THEME.shadows.goldGlow,
-  },
-  om: { fontSize: 92, color: '#FFF8E7', lineHeight: 120, includeFontPadding: false },
-  brand: {
-    marginTop: 28,
-    fontSize: 38,
-    fontWeight: '800',
-    color: THEME.colors.royalCrimson,
-    fontFamily: THEME.typography.serif,
-    letterSpacing: 1,
-  },
-  tagline: { marginTop: 6, fontSize: 14, color: THEME.colors.deepTerracotta, letterSpacing: 1 },
-  footer: { position: 'absolute', bottom: 48, fontSize: 14, color: THEME.colors.goldDark },
+  stage: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', width: RING, height: RING, borderRadius: RING / 2, borderWidth: 1.5, borderColor: '#FF8A65' },
+  word: { position: 'absolute', top: MARK + 28, width: 168, alignItems: 'center' },
+  wordImage: { width: 168, height: 42 },
 });

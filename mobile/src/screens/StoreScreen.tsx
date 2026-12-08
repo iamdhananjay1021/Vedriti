@@ -15,7 +15,7 @@ import { useAppData } from '../context/AppDataContext';
 import { useCart, MAX_QTY_PER_ITEM } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useArt } from '../constants/artwork';
-import type { PujaKit } from '../data/mockData';
+import type { PujaKit } from '../data/content';
 import { rupees } from '../utils/format';
 
 interface StoreScreenProps {

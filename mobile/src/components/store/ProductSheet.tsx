@@ -11,7 +11,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { APP_SHARE_URL } from '../../config/api';
 import { THEME } from '../../constants/theme';
-import type { PujaKit } from '../../data/mockData';
+import type { PujaKit } from '../../data/content';
 import { rupees } from '../../utils/format';
 import { ShareIcon } from '../common/AppIcons';
 import { SwipeBack } from '../common/SwipeBack';

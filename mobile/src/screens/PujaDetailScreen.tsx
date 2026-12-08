@@ -11,7 +11,7 @@ import { PujaPreparationAccordion } from '../components/puja/PujaPreparationAcco
 import { BookingBottomBar } from '../components/puja/BookingBottomBar';
 import { APP_SHARE_URL } from '../config/api';
 import { THEME } from '../constants/theme';
-import { Puja, PujaPackage } from '../data/mockData';
+import { Puja, PujaPackage } from '../data/content';
 import { useAppData } from '../context/AppDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import { MODE_LABELS, rupees } from '../utils/format';

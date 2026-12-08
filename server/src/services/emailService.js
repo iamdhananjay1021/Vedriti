@@ -28,11 +28,7 @@ const otpHtml = (code, purpose) => `<!doctype html>
 </table></td></tr></table></body></html>`;
 
 export const sendOtpEmail = async (email, code, purpose) => {
-  if (!isResendConfigured()) {
-    if (config.isProduction) throw new AppError('Email codes are temporarily unavailable. Please try again later or login with your password.', 503);
-    console.log(`[Email disabled] ${purpose} OTP for ${email}: ${code}`);
-    return;
-  }
+  if (!isResendConfigured()) throw new AppError('Email codes are temporarily unavailable. Please try again later or login with your password.', 503);
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {

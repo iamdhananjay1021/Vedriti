@@ -52,8 +52,7 @@ export const sendOtpSms = async (phone, code) => {
   const provider = smsProviderName();
   if (provider === '2factor') return sendViaTwoFactor(phone, code);
   if (provider === 'fast2sms') return sendViaFast2Sms(phone, code);
-  if (config.isProduction) throw new AppError('Mobile OTP is temporarily unavailable. Please use email.', 503);
-  console.log(`[SMS disabled] OTP for ${phone}: ${code}`);
+  throw new AppError('Mobile OTP is temporarily unavailable. Please use email.', 503);
 };
 
 export const sendBroadcastSms = async (numbers, message) => {

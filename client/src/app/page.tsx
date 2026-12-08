@@ -25,7 +25,7 @@ const KUNDLI = [
 
 const STEPS = [
   { n: "1", title: "Choose a service", text: "Pick a puja, an appointment, a puja kit or a kundli reading." },
-  { n: "2", title: "Book in the app or on WhatsApp", text: "Sign in to the app to pick a slot, or send us a message." },
+  { n: "2", title: "Order or book", text: "Order puja items here or in the app. Book pujas in the app or on WhatsApp." },
   { n: "3", title: "Pandit Ji takes care of the rest", text: "Get your confirmation and track everything in the app." },
 ];
 
@@ -33,7 +33,8 @@ const FAQS = [
   { q: "Where can I get the app?", a: "VedRit is available on Google Play. Use the Google Play button on this page." },
   { q: "How do I sign up?", a: "Enter your email and mobile number in the app and confirm with the 6-digit code we send you." },
   { q: "Can the puja be done online?", a: "Many pujas can be attended by video. Some can also be performed at your home or at a temple. The options are shown on each puja." },
-  { q: "Can I book without the app?", a: "Yes. Send us a WhatsApp message or call us and we will arrange it for you." },
+  { q: "Can I order without the app?", a: "Yes. You can order puja items on this website. To book a puja without the app, send us a WhatsApp message or call us." },
+  { q: "Can I see my website order in the app?", a: "Yes. Login with the same email or mobile number and your orders appear in both places." },
   { q: "How does the kundli reading work?", a: "You send your date, time and place of birth along with your questions. Pandit Ji reviews them personally and replies." },
   { q: "Is my information safe?", a: "Your details are sent over encrypted connections and shared only with the people who need them to serve you. You can delete your account from the app at any time." },
 ];
@@ -180,7 +181,7 @@ export default async function HomePage() {
           <Heading title="Puja store" href="/store" link="View all" />
           <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {products.slice(0, 8).map((product) => (
-              <ProductCard key={product.slug} product={product} whatsapp={whatsapp} />
+              <ProductCard key={product.slug} product={product} />
             ))}
           </div>
         </section>

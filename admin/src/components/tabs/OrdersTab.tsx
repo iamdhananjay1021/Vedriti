@@ -52,6 +52,7 @@ export function OrdersTab({ onChanged }: { onChanged: () => void }) {
         { header: 'Delivery Charge', accessor: (o) => o.deliveryCharge },
         { header: 'Total Amount (INR)', accessor: (o) => o.totalAmount },
         { header: 'Payment Method', accessor: (o) => o.paymentMethod },
+        { header: 'Ordered From', accessor: (o) => (o.channel === 'web' ? 'Website' : 'App') },
         { header: 'Payment Status', accessor: (o) => o.paymentStatus },
         { header: 'Order Status', accessor: (o) => o.status },
         { header: 'Courier Partner', accessor: (o) => o.courierPartner || '' },
@@ -213,6 +214,7 @@ export function OrdersTab({ onChanged }: { onChanged: () => void }) {
               <div className="text-right">
                 <span className="block font-black text-sm text-[var(--gold)]">{rupees(o.totalAmount)}</span>
                 <Badge tone={TONE[o.status]}>{ORDER_STATUS[o.status]}</Badge>
+                {o.channel === 'web' ? <Badge tone="gray">Website</Badge> : null}
               </div>
 
               <div className="flex items-center gap-1.5">

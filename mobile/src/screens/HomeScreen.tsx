@@ -25,7 +25,7 @@ import { SPACE } from '../constants/ui';
 import { THEME } from '../constants/theme';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
-import type { Puja } from '../data/mockData';
+import type { Puja } from '../data/content';
 import type { ApiBanner } from '../types/api';
 import type { TabId } from '../components/navigation/BottomTabBar';
 

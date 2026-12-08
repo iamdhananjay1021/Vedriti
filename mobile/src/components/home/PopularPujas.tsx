@@ -8,7 +8,7 @@ import { THEME } from '../../constants/theme';
 import { SPACE } from '../../constants/ui';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
-import type { Puja } from '../../data/mockData';
+import type { Puja } from '../../data/content';
 import { rupees } from '../../utils/format';
 import { SectionHeader } from './SectionHeader';
 

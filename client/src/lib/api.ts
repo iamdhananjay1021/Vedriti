@@ -30,6 +30,8 @@ export interface Puja {
 }
 
 export interface Product {
+  id: string;
+  stockQuantity?: number;
   slug: string;
   name: string;
   tagline?: string;
@@ -54,6 +56,9 @@ export interface Settings {
   consultation?: { enabled: boolean; fee: number; durationMinutes: number };
   kundliFees?: Record<string, number>;
   freeDeliveryAbove?: number;
+  deliveryCharge?: number;
+  allowCod?: boolean;
+  onlinePayment?: boolean;
 }
 
 export interface HomeContent {

@@ -1,5 +1,5 @@
 import type { ApiProduct, ApiPuja, ProductCategory } from '../types/api';
-import type { Puja, PujaKit } from '../data/mockData';
+import type { Puja, PujaKit } from '../data/content';
 import { formatDuration } from './format';
 
 export const PRODUCT_CATEGORY_LABELS: Record<ProductCategory, string> = {

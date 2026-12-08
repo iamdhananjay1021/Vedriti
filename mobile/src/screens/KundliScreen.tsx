@@ -163,7 +163,9 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
   const [questions, setQuestions] = useState('');
   const [language, setLanguage] = useState<'HINDI' | 'ENGLISH'>('HINDI');
   const [phone, setPhone] = useState(localPhone(user?.phone || ''));
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const [picked, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const online = settings?.onlinePayment !== false;
+  const paymentMethod = online ? picked : 'PAY_LATER';
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<KundliRequest | null>(null);
@@ -509,7 +511,7 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
                   { value: 'ENGLISH', label: 'English' },
                 ]}
               />
-              {fee > 0 && settings?.allowPayLater ? (
+              {fee > 0 && online && settings?.allowPayLater ? (
                 <Chips
                   label={hi ? 'भुगतान' : 'Payment'}
                   value={paymentMethod}

@@ -13,7 +13,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { api, ApiError } from '../../services/api';
 import { openPayment } from '../../services/payment';
-import type { Puja } from '../../data/mockData';
+import type { Puja } from '../../data/content';
 import type { Booking, BookingMode, CalendarDay, DaySlots, PackageType } from '../../types/api';
 import {
   formatDate,
@@ -99,7 +99,9 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
   const [pinCode, setPinCode] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const [picked, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const online = settings?.onlinePayment !== false;
+  const paymentMethod = online ? picked : 'PAY_LATER';
   const [submitting, setSubmitting] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [paid, setPaid] = useState(false);
@@ -541,7 +543,7 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
         <View style={styles.card}>
           <Text style={[styles.cardTitle, styles.gapBelow]}>{hi ? 'भुगतान का तरीका' : 'Payment method'}</Text>
           <View style={styles.tileGrid}>
-            {choice('ONLINE', paymentMethod === 'ONLINE', () => setPaymentMethod('ONLINE'), CreditCard, hi ? 'अभी ऑनलाइन' : 'Pay online now')}
+            {online ? choice('ONLINE', paymentMethod === 'ONLINE', () => setPaymentMethod('ONLINE'), CreditCard, hi ? 'अभी ऑनलाइन' : 'Pay online now') : null}
             {settings?.allowPayLater
               ? choice('PAY_LATER', paymentMethod === 'PAY_LATER', () => setPaymentMethod('PAY_LATER'), Banknote, hi ? 'पुष्टि के बाद' : 'Pay after confirmation')
               : null}

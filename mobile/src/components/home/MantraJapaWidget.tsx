@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { Text } from '../ui/Typography';
 import { RotateCcw, Play, Pause, Flame, Sparkles, ChevronRight } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
-import { VEDIC_STOTRAMS, VedicStotram } from '../../data/mockData';
+import { VEDIC_STOTRAMS, VedicStotram } from '../../data/content';
 
 interface Props {
   onOpenFullMala?: () => void;

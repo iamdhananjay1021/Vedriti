@@ -6,7 +6,7 @@ import { ProductImage } from '../common/ProductImage';
 import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
 import { SHADOW, SPACE } from '../../constants/ui';
-import type { Puja } from '../../data/mockData';
+import type { Puja } from '../../data/content';
 import { rupees } from '../../utils/format';
 
 const MODES: Record<string, { en: string; hi: string }> = {

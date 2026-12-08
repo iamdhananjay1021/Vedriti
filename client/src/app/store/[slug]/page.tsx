@@ -6,6 +6,7 @@ import { CallButton, PlayButton, WhatsAppButton } from "../../../components/Butt
 import { ProductCard } from "../../../components/Cards";
 import { SafeImage } from "../../../components/SafeImage";
 import { OpenInAppButton, TrackView } from "../../../components/Tracking";
+import { AddToCart, BuyNow } from "../../../components/Shop";
 import { getProducts, getSettings, productArt, rupees } from "../../../lib/api";
 import { absolute, breadcrumbs, JsonLd, pageMeta } from "../../../lib/seo";
 
@@ -71,7 +72,13 @@ export default async function ProductPage({ params }: Props) {
             {product.originalPrice && product.originalPrice > product.price ? <span className="text-muted line-through">{rupees(product.originalPrice)}</span> : null}
           </p>
           {soldOut ? <p className="mt-3 inline-block rounded-full bg-soft px-4 py-2 text-sm font-bold text-muted">Out of stock</p> : null}
-          <div className="mt-6 flex flex-wrap gap-3">
+          {soldOut ? null : (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <AddToCart id={product.id} slug={product.slug} max={product.stockQuantity} large />
+              <BuyNow id={product.id} slug={product.slug} />
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap gap-3">
             <OpenInAppButton type="product" slug={product.slug} />
             {soldOut ? null : <WhatsAppButton number={settings.whatsappNumber} message={`Namaste, I would like to order: ${product.name} (${rupees(product.price)})`} label="Order on WhatsApp" />}
             <CallButton phone={settings.supportPhone} />
@@ -101,7 +108,7 @@ export default async function ProductPage({ params }: Props) {
           <h2 className="text-xl font-extrabold text-heading">More like this</h2>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {related.map((p) => (
-              <ProductCard key={p.slug} product={p} whatsapp={settings.whatsappNumber} />
+              <ProductCard key={p.slug} product={p} />
             ))}
           </div>
         </section>

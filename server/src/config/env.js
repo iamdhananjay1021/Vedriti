@@ -28,8 +28,6 @@ const required = (key, devFallback) => {
 
 const localPhone = (p) => p.replace(/\D/g, '').slice(-10);
 
-const devUserPhone = localPhone(read('DEV_USER_PHONE') || '9999999999');
-const devUserEmail = (read('DEV_USER_EMAIL') || 'dev@vedrit.in').toLowerCase();
 
 export const config = {
   port: parseInt(read('PORT') || '5001', 10),
@@ -52,12 +50,6 @@ export const config = {
   twoFactorSenderId: read('TWOFACTOR_SENDER_ID'),
   resendApiKey: read('RESEND_API_KEY'),
   emailFrom: read('EMAIL_FROM') || 'VedRit <no-reply@vedrit.in>',
-  devUser: {
-    name: read('DEV_USER_NAME') || 'VedRit Developer',
-    phone: devUserPhone,
-    email: devUserEmail,
-    password: read('DEV_USER_PASSWORD') || 'VedritDev@2026',
-  },
   googleClientId: read('GOOGLE_CLIENT_ID'),
   geminiApiKey: read('GEMINI_API_KEY') || read('GOOGLE_API_KEY'),
   geminiModel: read('GEMINI_MODEL') || 'gemini-3.8-flash',

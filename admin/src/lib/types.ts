@@ -58,6 +58,7 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
+  channel?: 'app' | 'web';
   orderId: string;
   items: OrderItem[];
   name: string;

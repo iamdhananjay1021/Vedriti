@@ -22,6 +22,7 @@ const OrderSchema = new Schema(
     orderId: { type: String, required: true, unique: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     items: { type: [OrderItemSchema], required: true },
+    channel: { type: String, enum: ['app', 'web'], default: 'app' },
     name: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     address: { type: String, required: true, trim: true },

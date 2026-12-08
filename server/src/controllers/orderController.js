@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Order } from '../models/Order.js';
+import { User } from '../models/User.js';
 import { Product } from '../models/Product.js';
 import { getSettings } from '../models/Settings.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
@@ -27,6 +28,7 @@ export const CreateOrderSchema = z.object({
   state: z.string().trim().min(2, 'State is required').max(80),
   pinCode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Valid 6-digit PIN code is required'),
   paymentMethod: z.enum(['ONLINE', 'COD']),
+  channel: z.enum(['app', 'web']).default('app'),
   sankalpName: z.string().trim().optional(),
   sankalpGotra: z.string().trim().optional(),
   sankalpRashi: z.string().trim().optional(),
@@ -36,6 +38,7 @@ export const CreateOrderSchema = z.object({
 export const serializeOrder = (o) => ({
   id: o._id.toString(),
   orderId: o.orderId,
+  channel: o.channel || 'app',
   items: o.items.map((i) => ({
     productId: i.product.toString(),
     name: i.name,
@@ -141,6 +144,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     orderId: generateReference(ID_PREFIX.ORDER),
     user: req.userId,
     items,
+    channel: body.channel,
     name: body.name,
     phone,
     address: body.address,
@@ -173,6 +177,12 @@ export const createOrder = asyncHandler(async (req, res) => {
     if (!order.isNew) await Order.deleteOne({ _id: order._id });
     throw error;
   }
+
+  await User.updateOne(
+    { _id: req.userId, address: { $in: [null, ''] } },
+    { address: body.address, city: body.city, state: body.state, pinCode: body.pinCode }
+  );
+  await User.updateOne({ _id: req.userId, name: { $in: [null, ''] } }, { name: body.name });
 
   res.status(201).json({ success: true, data: serializeOrder(order) });
 });

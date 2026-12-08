@@ -62,7 +62,7 @@ export default async function StorePage() {
               <h2 className="text-xl font-extrabold text-heading">{g.label}</h2>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {g.items.map((product) => (
-                  <ProductCard key={product.slug} product={product} whatsapp={settings.whatsappNumber} />
+                  <ProductCard key={product.slug} product={product} />
                 ))}
               </div>
             </section>

@@ -39,7 +39,7 @@ import { CallSheet } from './src/components/modals/CallSheet';
 import { Button } from './src/components/ui';
 import { THEME } from './src/constants/theme';
 
-import { Puja, PujaPackage } from './src/data/mockData';
+import { Puja, PujaPackage } from './src/data/content';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 

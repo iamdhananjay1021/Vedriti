@@ -48,7 +48,6 @@ const authResult = async (user, isNewUser) => {
   return { token: signUserToken(user), user: user.toPublic(), isNewUser };
 };
 
-const channelReady = (channel) => (channel === 'sms' ? isSmsEnabled() : isResendConfigured());
 
 const SMS_HOURLY_LIMIT = 5;
 
@@ -72,11 +71,8 @@ const issueOtp = async ({ channel, target, purpose }) => {
   }
 
   const code = randomCode();
-  const send = true;
-  if (send) {
-    if (channel === 'sms') await sendOtpSms(target, code);
-    else await sendOtpEmail(target, code, purpose);
-  }
+  if (channel === 'sms') await sendOtpSms(target, code);
+  else await sendOtpEmail(target, code, purpose);
 
   const now = new Date();
   await Otp.findOneAndUpdate(
@@ -98,7 +94,6 @@ const issueOtp = async ({ channel, target, purpose }) => {
   return {
     resendInSeconds: config.otpResendSeconds,
     expiresInMinutes: config.otpExpiryMinutes,
-    devOtp: !config.isProduction && !channelReady(channel) ? code : undefined,
   };
 };
 
@@ -239,33 +234,6 @@ export const changePassword = async (userId, { currentPassword, newPassword }) =
   await user.save();
 };
 
-export const ensureDevUser = async () => {
-  const { name, phone: local, email, password } = config.devUser;
-  const phone = normalizePhone(local);
-  let user = await User.findOne({ $or: [{ email }, { phone }] });
-  if (!user) user = new User({ authProvider: 'email' });
-  user.set({
-    email,
-    phone,
-    name: user.name || name,
-    password: await hashPassword(password),
-    emailVerified: true,
-    gender: user.gender || 'MALE',
-    dateOfBirth: user.dateOfBirth || '1990-01-01',
-    timeOfBirth: user.timeOfBirth || '06:00',
-    placeOfBirth: user.placeOfBirth || 'Varanasi, Uttar Pradesh',
-    gotra: user.gotra || 'Kashyap',
-    address: user.address || 'VedRit Test Address, Assi Ghat',
-    city: user.city || 'Varanasi',
-    state: user.state || 'Uttar Pradesh',
-    pinCode: user.pinCode || '221005',
-    isBlocked: false,
-  });
-  user.profileCompleted = isProfileComplete(user);
-  await user.save();
-  return user;
-};
-
 export const updateProfile = async (userId, updates) => {
   const user = await User.findById(userId);
   if (!user) throw new AppError('Account not found', 404);
@@ -386,8 +354,8 @@ export const loginOptions = async () => {
   const settings = await getSettings();
   const auth = settings.auth || {};
   return {
-    email: auth.emailLogin !== false && (isResendConfigured() || !config.isProduction),
-    sms: auth.smsLogin !== false && (isSmsEnabled() || !config.isProduction),
+    email: auth.emailLogin !== false && isResendConfigured(),
+    sms: auth.smsLogin !== false && isSmsEnabled(),
     password: auth.passwordLogin !== false,
     google: auth.googleLogin !== false && Boolean(config.googleClientId),
     googleClientId: config.googleClientId || '',
@@ -410,7 +378,7 @@ const parseIdentifier = (raw) => {
 const ensureChannelAllowed = async (channel) => {
   const settings = await getSettings();
   const options = await loginOptions();
-  if (channel === 'sms' && !options.sms) throw new AppError('Mobile OTP login is not available right now. Please use your email.', 403);
+  if (channel === 'sms' && !options.sms && !options.email) throw new AppError('Mobile OTP login is not available right now. Please try again later.', 403);
   if (channel === 'email' && settings.auth?.emailLogin === false) throw new AppError('Email login is not available right now. Please use your mobile number.', 403);
 };
 
@@ -436,22 +404,36 @@ const completeDetails = async (id, extra) => {
 
 const findByIdentifier = (id) => User.findOne(id.type === 'email' ? { email: id.email } : { phone: id.phone });
 
+const maskEmail = (email) => {
+  const [name, domain] = email.split('@');
+  return `${name.slice(0, 2)}•••@${domain}`;
+};
+
+const deliveryFor = async (id, accountEmail) => {
+  if (id.type === 'email') return { channel: 'email', target: id.email, shown: id.email };
+  const options = await loginOptions();
+  if (options.sms) return { channel: 'sms', target: id.phone, shown: id.phone };
+  if (!accountEmail) throw new AppError('No email is linked to this mobile number. Please contact support.', 409);
+  return { channel: 'email', target: accountEmail, shown: maskEmail(accountEmail) };
+};
+
 export const requestLoginOtp = async ({ identifier, email, phone }) => {
   const id = parseIdentifier(identifier);
   await ensureChannelAllowed(id.channel);
   const existing = await findByIdentifier(id);
   if (existing?.isBlocked) throw new AppError(BLOCKED_MESSAGE, 403);
 
+  let details = null;
   if (!existing) {
-    const details = await completeDetails(id, { email, phone });
+    details = await completeDetails(id, { email, phone });
     if (details.missing) {
       return { channel: id.channel, isNewUser: true, needsDetails: details.missing };
     }
   }
 
-  const target = id.type === 'email' ? id.email : id.phone;
-  const result = await issueOtp({ channel: id.channel, target, purpose: 'login' });
-  return { channel: id.channel, target, isNewUser: !existing, needsDetails: null, ...result };
+  const { channel, target, shown } = await deliveryFor(id, existing ? existing.email : details.email);
+  const result = await issueOtp({ channel, target, purpose: 'login' });
+  return { channel, target: shown, isNewUser: !existing, needsDetails: null, ...result };
 };
 
 export const verifyLoginOtp = async ({ identifier, otp, email, phone, name }) => {
@@ -466,20 +448,20 @@ export const verifyLoginOtp = async ({ identifier, otp, email, phone, name }) =>
     if (details.missing) throw new AppError(details.missing === 'phone' ? 'Please add your mobile number' : 'Please add your email', 400);
   }
 
-  const target = id.type === 'email' ? id.email : id.phone;
-  await consumeOtp({ channel: id.channel, target, purpose: 'login', code: otp });
+  const { channel, target } = await deliveryFor(id, existing ? existing.email : details.email);
+  await consumeOtp({ channel, target, purpose: 'login', code: otp });
 
   const { user, isNewUser } = existing
     ? { user: existing, isNewUser: false }
     : await findOrCreate(id.type === 'email' ? { email: id.email } : { phone: id.phone }, {
         email: details.email,
         phone: details.phone,
-        authProvider: id.type === 'email' ? 'email' : 'phone',
-        emailVerified: id.type === 'email',
+        authProvider: channel === 'email' ? 'email' : 'phone',
+        emailVerified: channel === 'email',
         name: name?.trim() || '',
       });
 
-  if (id.type === 'email' && !user.emailVerified) user.emailVerified = true;
+  if (channel === 'email' && !user.emailVerified) user.emailVerified = true;
   return authResult(user, isNewUser);
 };
 
@@ -508,12 +490,10 @@ export const requestSignupOtp = async ({ email: rawEmail, phone: rawPhone }) => 
 
   const settled = await Promise.allSettled(jobs.map((j) => issueOtp({ ...j, purpose: 'login' })));
   const delivered = [];
-  const devCodes = {};
   let firstError = null;
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled') {
       delivered.push(jobs[i].channel);
-      if (r.value.devOtp) devCodes[jobs[i].channel] = r.value.devOtp;
     } else if (!firstError) firstError = r.reason;
   });
   if (!delivered.length) throw firstError;
@@ -526,7 +506,6 @@ export const requestSignupOtp = async ({ email: rawEmail, phone: rawPhone }) => 
     isNewUser: !existing,
     resendInSeconds: first.resendInSeconds,
     expiresInMinutes: first.expiresInMinutes,
-    devOtp: devCodes.email || devCodes.sms,
   };
 };
 

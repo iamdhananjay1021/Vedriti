@@ -3,7 +3,7 @@ import { API, PLAY_URL, SITE_URL } from "./api";
 export type ItemType = "product" | "puja";
 
 export interface TrackEvent {
-  type: "page_view" | "product_view" | "puja_view" | "open_app" | "play_click" | "whatsapp_click" | "call_click" | "link_open";
+  type: "page_view" | "product_view" | "puja_view" | "open_app" | "add_to_cart" | "play_click" | "whatsapp_click" | "call_click" | "link_open";
   itemType?: ItemType | "";
   itemSlug?: string;
   followUpId?: string;

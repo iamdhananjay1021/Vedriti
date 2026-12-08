@@ -5,7 +5,7 @@ import { Text } from '../ui/Typography';
 import { ProductImage } from '../common/ProductImage';
 import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
-import type { PujaKit } from '../../data/mockData';
+import type { PujaKit } from '../../data/content';
 import { rupees } from '../../utils/format';
 
 interface Props {

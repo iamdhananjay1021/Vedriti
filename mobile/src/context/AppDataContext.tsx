@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { AppState } from 'react-native';
 import { api } from '../services/api';
 import { toUiKit, toUiPuja } from '../utils/catalog';
-import type { Puja, PujaKit } from '../data/mockData';
+import type { Puja, PujaKit } from '../data/content';
 import type { HomeContent, PublicSettings } from '../types/api';
 
 const DEFAULT_HOME: HomeContent = {

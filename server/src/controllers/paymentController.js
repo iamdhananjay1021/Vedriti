@@ -4,6 +4,7 @@ import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
 import {
   REFERENCE_MODELS,
   attachPaymentLink,
+  findByLinkId,
   markPaid,
   refreshFromGateway,
   verifyCallbackSignature,
@@ -16,6 +17,11 @@ export const PayNowSchema = z.object({
 });
 
 const APP_RETURN_URL = 'vedrit://payment';
+
+const websiteUrl = () => (process.env.WEBSITE_URL || 'https://vedrit.in').replace(/[/]+$/, '');
+const webReturnUrl = (doc, status) => `${websiteUrl()}/orders/view?id=${encodeURIComponent(doc.orderId)}&payment=${status}`;
+
+const isWebOrder = (found) => found?.type === 'order' && found.doc.channel === 'web';
 
 const resultPage = (title, message, status) => `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,9 +73,12 @@ export const paymentCallback = asyncHandler(async (req, res) => {
     signature: String(q.razorpay_signature || ''),
   };
   if (params.status === 'paid' && verifyCallbackSignature(params)) {
-    await markPaid(params.linkId, params.paymentId);
+    const found = await markPaid(params.linkId, params.paymentId);
+    if (isWebOrder(found)) return res.redirect(303, webReturnUrl(found.doc, 'paid'));
     return res.send(resultPage('Payment successful', 'Thank you! Your payment is confirmed. Pandit Ji has received your request.', 'paid'));
   }
+  const found = params.linkId ? await findByLinkId(params.linkId) : null;
+  if (isWebOrder(found)) return res.redirect(303, webReturnUrl(found.doc, 'failed'));
   res.send(resultPage('Payment not completed', 'Your payment was not completed. You can retry from the app.', 'failed'));
 });
 
@@ -86,20 +95,3 @@ export const paymentWebhook = asyncHandler(async (req, res) => {
   res.json({ success: true });
 });
 
-export const mockPaymentPage = asyncHandler(async (req, res) => {
-  if (config.isProduction) throw new AppError('Not found', 404);
-  const linkId = req.params.linkId;
-  res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test Payment</title>
-<style>body{font-family:system-ui;background:#FAF6EE;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
-button{background:#C65D24;color:#fff;border:0;padding:14px 28px;border-radius:999px;font-size:16px;margin:8px}.s{background:#999}</style></head>
-<body><div><h2>Test payment (development)</h2><p>No real money is charged.</p>
-<form method="post" action="${linkId}/pay"><button>Pay successfully</button></form>
-<a href="${APP_RETURN_URL}?status=failed"><button class="s">Cancel</button></a></div></body></html>`);
-});
-
-export const mockPaymentPay = asyncHandler(async (req, res) => {
-  if (config.isProduction) throw new AppError('Not found', 404);
-  const result = await markPaid(req.params.linkId, `pay_mock_${Date.now()}`);
-  if (!result) throw new AppError('Payment link not found', 404);
-  res.send(resultPage('Payment successful', 'Test payment completed.', 'paid'));
-});

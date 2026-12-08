@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { config, isRazorpayConfigured } from '../config/env.js';
 import { Puja } from '../models/Puja.js';
 import { Product } from '../models/Product.js';
 import { getSettings } from '../models/Settings.js';
@@ -79,6 +80,7 @@ export const getPublicSettings = asyncHandler(async (req, res) => {
       freeDeliveryAbove: s.freeDeliveryAbove,
       allowPayLater: s.allowPayLater,
       allowCod: s.allowCod,
+      onlinePayment: isRazorpayConfigured(),
       userCancelHours: s.userCancelHours,
       bookingWindowDays: s.bookingWindowDays,
     },

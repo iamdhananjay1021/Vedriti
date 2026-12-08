@@ -4,7 +4,7 @@ import { Check } from 'lucide-react-native';
 import { FONT, Text } from '../ui/Typography';
 import { useLanguage } from '../../context/LanguageContext';
 import { THEME } from '../../constants/theme';
-import { PujaPackage } from '../../data/mockData';
+import { PujaPackage } from '../../data/content';
 import { rupees } from '../../utils/format';
 
 interface PujaPackageSelectorProps {

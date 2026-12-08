@@ -12,7 +12,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 // Future Release: import { SamuhikSection } from '../components/samuhik/SamuhikSection';
-import type { Puja } from '../data/mockData';
+import type { Puja } from '../data/content';
 import { matchesPujaFilter } from '../utils/catalog';
 
 interface PujasScreenProps {

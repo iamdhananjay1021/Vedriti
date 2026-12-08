@@ -33,7 +33,7 @@ router.get('/bookings', bookings.listMyBookings);
 router.get('/bookings/:bookingId', bookings.getMyBooking);
 router.post('/bookings/:bookingId/cancel', validateBody(bookings.CancelSchema), bookings.cancelMyBooking);
 
-router.post('/orders', requireCompleteProfile, validateBody(orders.CreateOrderSchema), orders.createOrder);
+router.post('/orders', validateBody(orders.CreateOrderSchema), orders.createOrder);
 router.get('/orders', orders.listMyOrders);
 router.get('/orders/:orderId', orders.getMyOrder);
 router.post('/orders/:orderId/cancel', validateBody(bookings.CancelSchema), orders.cancelMyOrder);

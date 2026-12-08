@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { trackItem } from '../services/attribution';
-import type { PujaKit } from '../data/mockData';
+import type { PujaKit } from '../data/content';
 
 export const MAX_QTY_PER_ITEM = 20;
 

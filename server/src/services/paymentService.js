@@ -30,9 +30,7 @@ export const createPaymentLink = async ({ type, doc, amount, customer, descripti
   const referenceId = `${type}:${doc[REFERENCE_MODELS[type].idField]}:${Date.now().toString(36)}`;
 
   if (!isRazorpayConfigured()) {
-    if (config.isProduction) throw new AppError('Online payment is not available right now. Please choose pay later.', 503);
-    const id = `plink_mock_${crypto.randomBytes(6).toString('hex')}`;
-    return { id, url: `${config.publicApiUrl}${config.apiPrefix}/payments/mock/${id}` };
+    throw new AppError('Online payment is not available right now. Please choose pay later.', 503);
   }
 
   try {
@@ -72,7 +70,7 @@ export const attachPaymentLink = async (type, doc, { amount, customer, descripti
   return link;
 };
 
-const findByLinkId = async (linkId) => {
+export const findByLinkId = async (linkId) => {
   for (const [type, { model }] of Object.entries(REFERENCE_MODELS)) {
     const doc = await model.findOne({ paymentLinkId: linkId });
     if (doc) return { type, doc };
@@ -111,7 +109,6 @@ export const markPaid = async (linkId, paymentId) => {
 
 export const refreshFromGateway = async (doc) => {
   if (doc.paymentStatus === 'PAID' || !doc.paymentLinkId || !isRazorpayConfigured()) return doc;
-  if (doc.paymentLinkId.startsWith('plink_mock_')) return doc;
   try {
     const link = await getRazorpay().paymentLink.fetch(doc.paymentLinkId);
     if (link.status === 'paid') {

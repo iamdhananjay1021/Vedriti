@@ -52,7 +52,9 @@ const Tile: React.FC<{ item: Action; big?: boolean; index: number }> = ({ item, 
     <View style={styles.flex}>
       <TouchableOpacity onPress={item.onPress} activeOpacity={0.9} style={styles.flex} accessibilityRole="button" accessibilityLabel={item.label}>
         <View style={[styles.tile, big && styles.tileBig, { backgroundColor: item.colors[1] }]}>
-          <Image source={art(item.art)} style={styles.picture} resizeMode="cover" />
+          <View style={StyleSheet.absoluteFill}>
+            <Image source={art(item.art)} style={styles.picture} resizeMode="cover" />
+          </View>
           <LinearGradient colors={['transparent', 'transparent', item.colors[1]]} locations={[0, big ? 0.45 : 0.15, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.arrow}>
             <ArrowUpRight size={18} color={THEME.colors.heading} strokeWidth={2.6} />
@@ -134,7 +136,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, gap: GAP },
   tile: { flexGrow: 1, minHeight: 118, borderRadius: 26, padding: 14, justifyContent: 'flex-end', overflow: 'hidden' },
   tileBig: { minHeight: 246, padding: 18 },
-  picture: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  picture: { width: '100%', height: '100%' },
   arrow: { position: 'absolute', left: 12, top: 12, width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', marginTop: 40 },
   tileLabelBig: { fontSize: 27, lineHeight: 32 },

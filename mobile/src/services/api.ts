@@ -145,7 +145,6 @@ export interface EmailOtpResult {
   isNewUser?: boolean;
   resendInSeconds: number;
   expiresInMinutes: number;
-  devOtp?: string;
 }
 
 export type EventType = 'product_view' | 'puja_view' | 'add_to_cart' | 'link_open';

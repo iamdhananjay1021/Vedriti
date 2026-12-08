@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, View, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert, Platform, ActivityIndicator, Vibration, Image } from 'react-native';
+import { useAppData } from '../../context/AppDataContext';
 import { Text, TextInput } from '../ui/Typography';
 import {
   X,
@@ -72,7 +73,10 @@ export const SamuhikBookingModal: React.FC<Props> = ({
   const [rashi, setRashi] = useState('');
   const [sankalpWish, setSankalpWish] = useState(COMMON_SANKALPS[0]);
   const [familyMembers, setFamilyMembers] = useState<{ name: string; relation: string }[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const { settings } = useAppData();
+  const [picked, setPaymentMethod] = useState<'ONLINE' | 'PAY_LATER'>('ONLINE');
+  const online = settings?.onlinePayment !== false;
+  const paymentMethod = online ? picked : 'PAY_LATER';
   const [submitting, setSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<any | null>(null);
 
@@ -580,6 +584,7 @@ export const SamuhikBookingModal: React.FC<Props> = ({
               </View>
 
               <View style={styles.paymentMethodsRow}>
+                {online ? (
                 <TouchableOpacity
                   onPress={() => setPaymentMethod('ONLINE')}
                   style={[
@@ -601,6 +606,7 @@ export const SamuhikBookingModal: React.FC<Props> = ({
                     <Text style={styles.payMethodSub}>तुरंत रसीद व पुष्टि</Text>
                   </View>
                 </TouchableOpacity>
+                ) : null}
 
                 <TouchableOpacity
                   onPress={() => setPaymentMethod('PAY_LATER')}

@@ -1,7 +1,8 @@
 import { ArrowRight, Clock } from "lucide-react";
-import { duration, modeLabel, productArt, Product, Puja, rupees, waUrl } from "../lib/api";
+import { duration, modeLabel, productArt, Product, Puja, rupees } from "../lib/api";
 import { SafeImage } from "./SafeImage";
 import { ItemLink } from "./Tracking";
+import { AddToCart } from "./Shop";
 
 export function PujaCard({ puja }: { puja: Puja }) {
   return (
@@ -30,7 +31,7 @@ export function PujaCard({ puja }: { puja: Puja }) {
   );
 }
 
-export function ProductCard({ product, whatsapp }: { product: Product; whatsapp: string }) {
+export function ProductCard({ product }: { product: Product }) {
   const soldOut = product.inStock === false;
   return (
     <div data-item={`product:${product.slug}`} className="flex flex-col overflow-hidden rounded-3xl border border-line bg-surface transition-shadow hover:shadow-xl hover:shadow-saffron/10">
@@ -48,16 +49,9 @@ export function ProductCard({ product, whatsapp }: { product: Product; whatsapp:
         <div className="mt-auto pt-3">
           {soldOut ? (
             <span className="block rounded-full bg-soft py-2.5 text-center text-xs font-bold text-muted">Out of stock</span>
-          ) : whatsapp ? (
-            <a
-              href={waUrl(whatsapp, `Namaste, I would like to order: ${product.name} (${rupees(product.price)})`)}
-              target="_blank"
-              rel="noopener"
-              className="block rounded-full bg-saffron py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-saffron-dark"
-            >
-              Order on WhatsApp
-            </a>
-          ) : null}
+          ) : (
+            <AddToCart id={product.id} slug={product.slug} max={product.stockQuantity} />
+          )}
         </div>
       </div>
     </div>

@@ -81,7 +81,6 @@ export const LoginScreen: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(0);
-  const [devOtp, setDevOtp] = useState<string | undefined>();
   const [options, setOptions] = useState<LoginOptions>({ email: true, sms: true, password: true });
 
   const [email, setEmail] = useState('');
@@ -92,6 +91,7 @@ export const LoginScreen: React.FC = () => {
   const [confirm, setConfirm] = useState('');
   const [sentTo, setSentTo] = useState<('email' | 'sms')[]>([]);
   const [loginChannel, setLoginChannel] = useState<'email' | 'sms'>('email');
+  const [loginTarget, setLoginTarget] = useState('');
   const [forgotFlow, setForgotFlow] = useState(false);
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -128,7 +128,6 @@ export const LoginScreen: React.FC = () => {
   const reset = () => {
     setError(null);
     setNotice(null);
-    setDevOtp(undefined);
     setResendIn(0);
     setCode('');
     setPassword('');
@@ -192,7 +191,6 @@ export const LoginScreen: React.FC = () => {
     run(async () => {
       const res = await api.requestSignupOtp({ email: email.trim(), phone: toDigits(phone) });
       setSentTo(res.channels);
-      setDevOtp(res.devOtp);
       setResendIn(res.resendInSeconds || 30);
       setStep('verify');
       focusCode();
@@ -212,7 +210,7 @@ export const LoginScreen: React.FC = () => {
         return;
       }
       setLoginChannel(res.channel);
-      setDevOtp(res.devOtp);
+      setLoginTarget(res.target || cleanId);
       setResendIn(res.resendInSeconds || 30);
       setStep('verify');
       focusCode();
@@ -234,7 +232,6 @@ export const LoginScreen: React.FC = () => {
       const res = await api.forgotPassword(cleanId);
       setForgotFlow(true);
       setLoginChannel('email');
-      setDevOtp(res.devOtp);
       setResendIn(res.resendInSeconds);
       setStep('verify');
       focusCode();
@@ -244,12 +241,11 @@ export const LoginScreen: React.FC = () => {
   const resend = () => {
     if (resendIn > 0 || loading) return;
     run(async () => {
-      let res: { devOtp?: string; resendInSeconds?: number };
+      let res: { resendInSeconds?: number };
       if (forgotFlow) res = await api.forgotPassword(cleanId);
       else if (signupMode) res = await api.requestSignupOtp({ email: email.trim(), phone: toDigits(phone) });
       else res = await api.requestLoginOtp({ identifier: cleanId });
       setCode('');
-      setDevOtp(res.devOtp);
       setResendIn(res.resendInSeconds || 30);
       focusCode();
     });
@@ -310,10 +306,9 @@ export const LoginScreen: React.FC = () => {
           ? sentChip('email', maskEmail(cleanId))
           : signupMode
             ? sentTo.map((c) => sentChip(c, c === 'email' ? maskEmail(email) : maskPhone(toDigits(phone))))
-            : sentChip(loginChannel, loginChannel === 'email' ? maskEmail(cleanId) : maskPhone(cleanId))}
+            : sentChip(loginChannel, loginChannel !== 'email' ? maskPhone(cleanId) : loginTarget.includes('•') ? loginTarget : maskEmail(loginTarget))}
       </View>
       <OtpInput ref={codeRef} value={code} onChange={setCode} hasError={Boolean(error)} onComplete={forgotFlow ? undefined : (c) => submit(c)} />
-      {devOtp ? <Text style={styles.devHint}>Test code: {devOtp}</Text> : null}
       {forgotFlow ? (
         <View style={[styles.stack, styles.gapTop]}>
           <Field label="New password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry autoCapitalize="none" />
@@ -466,7 +461,6 @@ const styles = StyleSheet.create({
   social: { alignSelf: 'center', width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#382016', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 2, height: 4 } },
   error: { color: '#B91C1C', fontSize: 14, fontWeight: '600', marginTop: 14, textAlign: 'center' },
   notice: { color: C.primarySaffron, fontSize: 14, fontWeight: '600', marginTop: 14, textAlign: 'center' },
-  devHint: { fontSize: 13, color: C.bilvaGreen, marginTop: 10, textAlign: 'center' },
   chips: { gap: 8, marginBottom: 22 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.softSaffronBg, borderRadius: 21, paddingHorizontal: 15, height: 42 },
   chipText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.heading },

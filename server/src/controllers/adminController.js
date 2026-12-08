@@ -64,22 +64,10 @@ export const adminLogin = asyncHandler(async (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const password = (req.body.password || '').trim();
 
-  let admin = await Admin.findOne({ email, isActive: true });
-  // Also check if admin exists under the alias email (adminved7084 vs admin7084)
-  if (!admin) {
-    if (email === 'admin7084@gmail.com') {
-      admin = await Admin.findOne({ email: 'adminved7084@gmail.com', isActive: true });
-    } else if (email === 'adminved7084@gmail.com') {
-      admin = await Admin.findOne({ email: 'admin7084@gmail.com', isActive: true });
-    }
-  }
+  const admin = await Admin.findOne({ email, isActive: true });
+  const ok = admin ? await bcrypt.compare(password, admin.password) : false;
 
-  let ok = false;
-  if (admin) {
-    ok = await bcrypt.compare(password, admin.password);
-  }
-
-  if (!admin || !ok) throw new AppError('Invalid admin email or password', 401);
+  if (!ok) throw new AppError('Invalid admin email or password', 401);
   res.json({ success: true, data: { token: signAdminToken(admin.email), email: admin.email, role: admin.role } });
 });
 

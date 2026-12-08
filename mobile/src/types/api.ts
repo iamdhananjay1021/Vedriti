@@ -61,7 +61,6 @@ export interface OtpRequestResult {
   resendInSeconds: number;
   expiresInMinutes: number;
   isNewUser: boolean;
-  devOtp?: string;
 }
 
 export interface ApiPujaPackage {
@@ -155,6 +154,7 @@ export interface PublicSettings {
   freeDeliveryAbove: number;
   allowPayLater: boolean;
   allowCod: boolean;
+  onlinePayment?: boolean;
   userCancelHours: number;
   bookingWindowDays: number;
 }
@@ -432,7 +432,6 @@ export interface LoginRequestResult {
   needsDetails: 'email' | 'phone' | null;
   resendInSeconds?: number;
   expiresInMinutes?: number;
-  devOtp?: string;
 }
 
 export interface LoginOptions {
@@ -450,7 +449,6 @@ export interface SignupRequestResult {
   isNewUser: boolean;
   resendInSeconds: number;
   expiresInMinutes: number;
-  devOtp?: string;
 }
 
 export interface PanditChatMessage {

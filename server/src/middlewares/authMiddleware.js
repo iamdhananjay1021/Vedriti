@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { Admin } from '../models/Admin.js';
 import { config } from '../config/env.js';
 import { User } from '../models/User.js';
 import { AppError } from './errorHandler.js';
@@ -32,13 +33,15 @@ export const requireCompleteProfile = (req, res, next) => {
   next();
 };
 
-export const requireAdmin = (req, res, next) => {
+export const requireAdmin = async (req, res, next) => {
   try {
     const token = readToken(req);
     if (!token) throw new AppError('Admin login required', 401);
     const payload = jwt.verify(token, config.jwtSecret);
     if (payload.role !== 'admin') throw new AppError('Admin access required', 403);
-    req.adminEmail = payload.email || '';
+    const active = payload.email && (await Admin.exists({ email: payload.email, isActive: true }));
+    if (!active) throw new AppError('Admin login required', 401);
+    req.adminEmail = payload.email;
     next();
   } catch (error) {
     next(error);

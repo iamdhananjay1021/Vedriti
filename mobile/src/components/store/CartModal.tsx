@@ -39,7 +39,9 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
   const [form, setForm] = useState({ name: '', phone: '', address: '', city: '', state: '', pinCode: '' });
   const [sankalp, setSankalp] = useState({ name: '', gotra: '', rashi: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
+  const [picked, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
+  const online = settings?.onlinePayment !== false;
+  const paymentMethod = online ? picked : 'COD';
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [paid, setPaid] = useState(false);
@@ -245,7 +247,7 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
     );
 
   const methods = [
-    { value: 'ONLINE' as const, label: hi ? 'ऑनलाइन' : 'Pay online', Icon: CreditCard },
+    ...(online ? [{ value: 'ONLINE' as const, label: hi ? 'ऑनलाइन' : 'Pay online', Icon: CreditCard }] : []),
     ...(settings?.allowCod ? [{ value: 'COD' as const, label: hi ? 'कैश ऑन डिलीवरी' : 'Cash on delivery', Icon: Banknote }] : []),
   ];
 
