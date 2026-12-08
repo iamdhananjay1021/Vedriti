@@ -1,8 +1,12 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
 import { config, isResendConfigured } from '../config/env.js';
 import { User } from '../models/User.js';
+import { ChatImage, PanditMessage, PanditThread } from '../models/PanditChat.js';
+import { ChatSession } from '../models/ChatSession.js';
+import { ChatMessage } from '../models/ChatMessage.js';
 import { Otp } from '../models/Otp.js';
 import { Booking } from '../models/Booking.js';
 import { AppError } from '../middlewares/errorHandler.js';
@@ -280,7 +284,7 @@ export const updateProfile = async (userId, updates) => {
 
   if (updates.email !== undefined) {
     const email = updates.email.trim().toLowerCase();
-    if (user.authProvider === 'email' && email !== user.email) {
+    if (['email', 'google'].includes(user.authProvider) && email !== user.email) {
       throw new AppError('Login email cannot be changed', 400);
     }
     if (email && email !== user.email && (await User.exists({ email, _id: { $ne: user._id } }))) {
@@ -369,6 +373,12 @@ export const deleteAccount = async (userId) => {
   }
   const user = await User.findById(userId).select('avatarUrl');
   await dropAvatarMedia(user?.avatarUrl);
+  await PanditMessage.deleteMany({ user: userId });
+  await ChatImage.deleteMany({ user: userId });
+  await PanditThread.deleteOne({ user: userId });
+  const sessions = await ChatSession.find({ userId }).select('sessionId');
+  await ChatMessage.deleteMany({ $or: [{ userId }, { sessionId: { $in: sessions.map((s) => s.sessionId) } }] });
+  await ChatSession.deleteMany({ userId });
   await User.deleteOne({ _id: userId });
 };
 
@@ -379,6 +389,8 @@ export const loginOptions = async () => {
     email: auth.emailLogin !== false && (isResendConfigured() || !config.isProduction),
     sms: auth.smsLogin !== false && (isSmsEnabled() || !config.isProduction),
     password: auth.passwordLogin !== false,
+    google: auth.googleLogin !== false && Boolean(config.googleClientId),
+    googleClientId: config.googleClientId || '',
   };
 };
 
@@ -538,5 +550,37 @@ export const verifySignupOtp = async ({ email: rawEmail, phone: rawPhone, otp, n
     ? { user: existing, isNewUser: false }
     : await findOrCreate({ email }, { email, phone, authProvider: verified === 'email' ? 'email' : 'phone', emailVerified: verified === 'email', name: name?.trim() || '' });
   if (verified === 'email' && !user.emailVerified) user.emailVerified = true;
+  return authResult(user, isNewUser);
+};
+
+const googleClient = new OAuth2Client();
+
+const readGoogleToken = async (idToken) => {
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken, audience: config.googleClientId });
+    payload = ticket.getPayload();
+  } catch {
+    throw new AppError('Google sign in failed. Please try again.', 401);
+  }
+  if (!payload?.email || !payload.email_verified) throw new AppError('Your Google email is not verified', 401);
+  return { email: cleanEmail(payload.email), name: String(payload.name || '').slice(0, 80) };
+};
+
+export const googleSignIn = async ({ idToken }) => {
+  const options = await loginOptions();
+  if (!options.google) throw new AppError('Google sign in is not available right now', 403);
+  const { email, name } = await readGoogleToken(idToken);
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    if (existing.isBlocked) throw new AppError(BLOCKED_MESSAGE, 403);
+    if (!existing.emailVerified) {
+      throw new AppError('Please login once with the code sent to your email, then Google sign in will work.', 409);
+    }
+    return authResult(existing, false);
+  }
+
+  const { user, isNewUser } = await findOrCreate({ email }, { email, authProvider: 'google', emailVerified: true, name });
   return authResult(user, isNewUser);
 };

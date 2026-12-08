@@ -41,6 +41,7 @@ const PujaSchema = new Schema(
     },
     modes: { type: [{ type: String, enum: PUJA_MODES }], default: ['ONLINE', 'AT_HOME'] },
     imageUrl: { type: String, trim: true, default: '' },
+    gallery: { type: [String], default: [] },
     rating: { type: Number, default: 5, min: 0, max: 5 },
     reviewsCount: { type: Number, default: 0, min: 0 },
     isPopular: { type: Boolean, default: false, index: true },

@@ -2,10 +2,11 @@ import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Media } from '../models/Media.js';
 import { Banner, BANNER_TARGETS } from '../models/Banner.js';
-import { getSettings } from '../models/Settings.js';
+import { HOME_SECTION_KEYS, QUICK_ACTION_IDS, getSettings } from '../models/Settings.js';
 import { detectImageType, mediaUrl } from '../utils/media.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
 import { DATE_REGEX, nowInIst } from '../utils/time.js';
+import { todaysPanchang, upcomingVrats } from '../services/panchangService.js';
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 
@@ -90,7 +91,17 @@ export const getHome = asyncHandler(async (req, res) => {
   }).sort({ sortOrder: 1, createdAt: -1 });
 
   const home = settings.home;
-  const panchang = home.panchang?.date === today && home.panchang.tithi ? home.panchang.toObject?.() ?? home.panchang : null;
+  const panchang = todaysPanchang(settings);
+  const added = (home.festivals || [])
+    .filter((f) => f.date >= today)
+    .map((f) => ({ id: `festival-${f.date}-${f.name}`, date: f.date, name: f.name, nameHindi: f.nameHindi || f.name, pujaSlug: f.pujaSlug || '' }));
+  const vrats = [...added, ...upcomingVrats(settings.panchangCity)].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 20);
+  const rashifal =
+    home.rashifal?.date === today
+      ? home.rashifal.items
+          .filter((i) => i.prediction)
+          .map((i) => ({ rashi: i.rashi, prediction: i.prediction, luckyColor: i.luckyColor, luckyNumber: i.luckyNumber, remedy: i.remedy }))
+      : [];
 
   res.json({
     success: true,
@@ -98,7 +109,31 @@ export const getHome = asyncHandler(async (req, res) => {
       banners,
       announcement: home.announcement?.enabled && home.announcement.text ? home.announcement.text : null,
       panchang,
-      sections: home.sections?.toObject?.() ?? home.sections,
+      vrats,
+      rashifal,
+      images: (home.images || []).map((i) => ({ key: i.key, url: i.url })),
+      geeta: home.geeta?.sanskrit
+        ? { chapter: home.geeta.chapter, verse: home.geeta.verse, sanskrit: home.geeta.sanskrit, hindi: home.geeta.hindi, lesson: home.geeta.lesson }
+        : null,
+      sections: { ...Object.fromEntries(HOME_SECTION_KEYS.map((k) => [k, true])), ...(home.sections?.toObject?.() ?? home.sections ?? {}) },
+      sectionOrder: [...new Set([...(home.sectionOrder || []).filter((k) => HOME_SECTION_KEYS.includes(k)), ...HOME_SECTION_KEYS])],
+      quickActions: [
+        ...(home.quickActions || []).filter((a) => QUICK_ACTION_IDS.includes(a.id)).map((a) => ({ id: a.id, enabled: a.enabled })),
+        ...QUICK_ACTION_IDS.filter((id) => !(home.quickActions || []).some((a) => a.id === id)).map((id) => ({ id, enabled: true })),
+      ],
+      pandit: {
+        name: settings.panditName,
+        title: settings.panditTitle,
+        bio: settings.panditBio,
+        experienceYears: settings.experienceYears,
+        photoUrl: home.pandit?.photoUrl || '',
+        languages: home.pandit?.languages || [],
+        specialities: home.pandit?.specialities || [],
+        quote: home.pandit?.quote || '',
+        showStats: home.pandit?.showStats !== false,
+        stats: (home.pandit?.stats || []).map((s) => ({ label: s.label, value: s.value })),
+      },
+      testimonials: (home.testimonials || []).map((t) => ({ id: String(t._id), name: t.name, city: t.city, puja: t.puja, rating: t.rating, text: t.text })),
     },
   });
 });

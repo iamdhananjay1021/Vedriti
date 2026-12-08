@@ -9,6 +9,11 @@ const ChatMessageSchema = new Schema(
       required: true,
       index: true,
     },
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     sender: {
       type: String,
       enum: ['user', 'ai', 'acharya'],
@@ -38,7 +43,7 @@ const ChatMessageSchema = new Schema(
     action: {
       type: {
         type: String,
-        enum: ['puja', 'store', 'whatsapp', 'kundli', 'none'],
+        enum: ['puja', 'product', 'store', 'whatsapp', 'kundli', 'pandit', 'none'],
         default: 'none',
       },
       title: { type: String, default: null },
@@ -70,6 +75,7 @@ const ChatMessageSchema = new Schema(
 
 // Compound index for fast timeline retrieval
 ChatMessageSchema.index({ sessionId: 1, createdAt: 1 });
+ChatMessageSchema.index({ userId: 1, sender: 1, createdAt: 1 });
 
 export const ChatMessage =
   mongoose.models.ChatMessage || mongoose.model('ChatMessage', ChatMessageSchema);

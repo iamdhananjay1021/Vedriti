@@ -11,6 +11,8 @@ const OrderItemSchema = new Schema(
     quantity: { type: Number, required: true, min: 1 },
     unitPrice: { type: Number, required: true, min: 0 },
     totalPrice: { type: Number, required: true, min: 0 },
+    selectedMetal: { type: String, trim: true, default: '' },
+    ringSize: { type: String, trim: true, default: '' },
   },
   { _id: false }
 );
@@ -26,6 +28,11 @@ const OrderSchema = new Schema(
     city: { type: String, trim: true, default: '' },
     state: { type: String, trim: true, default: '' },
     pinCode: { type: String, required: true, trim: true },
+    // Sankalp details for energized astro items
+    sankalpName: { type: String, trim: true, default: '' },
+    sankalpGotra: { type: String, trim: true, default: '' },
+    sankalpRashi: { type: String, trim: true, default: '' },
+    devoteeNote: { type: String, trim: true, default: '' },
     subtotal: { type: Number, required: true, min: 0 },
     deliveryCharge: { type: Number, required: true, min: 0 },
     totalAmount: { type: Number, required: true, min: 0 },

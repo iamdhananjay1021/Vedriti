@@ -40,10 +40,15 @@ export const listPujaCategories = asyncHandler(async (req, res) => {
 });
 
 export const listProducts = asyncHandler(async (req, res) => {
-  const { category, search } = req.query;
+  const { category, search, astroType, isAstro, rashi } = req.query;
   const filter = { isActive: true };
   if (typeof category === 'string' && category && category !== 'all') filter.category = category.toUpperCase();
-  const or = searchFilter(search, ['name', 'tagline', 'description']);
+  if (typeof astroType === 'string' && astroType && astroType !== 'all') filter.astroType = astroType.toUpperCase();
+  if (isAstro === 'true') filter.isAstroProduct = true;
+  if (typeof rashi === 'string' && rashi && rashi !== 'all') {
+    filter.rashi = { $in: [new RegExp(escapeRegex(rashi.trim()), 'i')] };
+  }
+  const or = searchFilter(search, ['name', 'tagline', 'description', 'planet', 'deity', 'rashi']);
   if (or) filter.$or = or;
   const products = await Product.find(filter).sort({ sortOrder: 1, createdAt: -1 });
   res.json({ success: true, data: products });

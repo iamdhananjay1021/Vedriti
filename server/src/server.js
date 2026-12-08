@@ -20,9 +20,11 @@ const start = async () => {
     console.log(`[VedRit API] Listening on port ${config.port} (${config.nodeEnv})`);
   });
 
-  const maintenance = startMaintenance();
-  const broadcastWorker = startBroadcastWorker();
-  const keepAlive = startKeepAlive();
+  const workersOff = process.env.DISABLE_WORKERS === '1';
+  const maintenance = workersOff ? setInterval(() => undefined, 3600000) : startMaintenance();
+  const broadcastWorker = workersOff ? setInterval(() => undefined, 3600000) : startBroadcastWorker();
+  const keepAlive = workersOff ? null : startKeepAlive();
+  if (workersOff) console.log('[VedRit API] Background workers are disabled (DISABLE_WORKERS=1)');
 
   const shutdown = (signal) => {
     console.log(`[VedRit API] ${signal} received, shutting down`);

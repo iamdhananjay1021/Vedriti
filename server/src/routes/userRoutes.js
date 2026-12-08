@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import * as push from '../controllers/pushController.js';
 import * as bookings from '../controllers/bookingController.js';
 import * as orders from '../controllers/orderController.js';
 import * as kundli from '../controllers/kundliController.js';
@@ -8,6 +9,8 @@ import * as samuhik from '../controllers/samuhikController.js';
 import * as broadcast from '../controllers/broadcastController.js';
 import { requireAuth, requireCompleteProfile } from '../middlewares/authMiddleware.js';
 import { validateBody } from '../middlewares/validateRequest.js';
+import * as panditChat from '../controllers/panditChatController.js';
+import { chatReadLimiter, chatSendLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
@@ -37,6 +40,14 @@ router.post('/orders/:orderId/cancel', validateBody(bookings.CancelSchema), orde
 router.post('/kundli', requireCompleteProfile, validateBody(kundli.SubmitKundliSchema), kundli.submitKundliRequest);
 router.get('/kundli', kundli.listMyKundliRequests);
 router.get('/kundli/:requestId', kundli.getMyKundliRequest);
+
+router.post('/push-token', validateBody(push.PushTokenSchema), push.savePushToken);
+router.delete('/push-token', validateBody(push.PushTokenSchema), push.removePushToken);
+
+router.post('/pandit-chat/image', chatSendLimiter, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '3mb' }), panditChat.sendMyImage);
+router.get('/pandit-chat', chatReadLimiter, panditChat.getMyChat);
+router.get('/pandit-chat/unread', chatReadLimiter, panditChat.getMyUnread);
+router.post('/pandit-chat', chatSendLimiter, validateBody(panditChat.ChatMessageSchema), panditChat.sendMyMessage);
 
 router.post('/payments/pay-now', validateBody(payments.PayNowSchema), payments.payNow);
 router.get('/payments/status/:type/:reference', payments.getPaymentStatus);

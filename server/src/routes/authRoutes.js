@@ -11,6 +11,7 @@ router.post('/signup/request', authLimiter, validateBody(auth.SignupRequestSchem
 router.post('/signup/verify', authLimiter, validateBody(auth.SignupVerifySchema), auth.handleSignupVerify);
 router.post('/login/request', authLimiter, validateBody(auth.LoginRequestSchema), auth.handleLoginRequest);
 router.post('/login/verify', authLimiter, validateBody(auth.LoginVerifySchema), auth.handleLoginVerify);
+router.post('/google', authLimiter, validateBody(auth.GoogleAuthSchema), auth.handleGoogleAuth);
 router.post('/signup-email', authLimiter, validateBody(auth.EmailSignupSchema), auth.handleEmailSignup);
 router.post('/login-email', authLimiter, validateBody(auth.EmailLoginSchema), auth.handleEmailLogin);
 router.post('/email/request-otp', authLimiter, validateBody(auth.LoginOtpRequestSchema), auth.handleEmailOtpRequest);

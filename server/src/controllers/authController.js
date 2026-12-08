@@ -15,6 +15,10 @@ const identifierField = z.string().trim().min(3, 'Enter your email or mobile num
 
 export const LoginRequestSchema = z.object({ identifier: identifierField, email: z.string().trim().max(120).optional(), phone: z.string().trim().max(20).optional() });
 
+export const GoogleAuthSchema = z.object({
+  idToken: z.string().min(20).max(4096),
+});
+
 export const LoginVerifySchema = z.object({
   identifier: identifierField,
   otp: otpField,
@@ -104,6 +108,10 @@ export const handleLoginRequest = asyncHandler(async (req, res) => {
 
 export const handleLoginVerify = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await authService.verifyLoginOtp(req.body) });
+});
+
+export const handleGoogleAuth = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await authService.googleSignIn(req.body) });
 });
 
 export const handleEmailSignup = asyncHandler(async (req, res) => {

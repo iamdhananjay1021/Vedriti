@@ -10,7 +10,14 @@ import { ID_PREFIX } from '../config/constants.js';
 
 export const CreateOrderSchema = z.object({
   items: z
-    .array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        quantity: z.number().int().min(1).max(20),
+        selectedMetal: z.string().optional(),
+        ringSize: z.string().optional(),
+      })
+    )
     .min(1, 'Your cart is empty')
     .max(30),
   name: z.string().trim().min(2, 'Name is required').max(80),
@@ -20,6 +27,10 @@ export const CreateOrderSchema = z.object({
   state: z.string().trim().min(2, 'State is required').max(80),
   pinCode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Valid 6-digit PIN code is required'),
   paymentMethod: z.enum(['ONLINE', 'COD']),
+  sankalpName: z.string().trim().optional(),
+  sankalpGotra: z.string().trim().optional(),
+  sankalpRashi: z.string().trim().optional(),
+  devoteeNote: z.string().trim().optional(),
 });
 
 export const serializeOrder = (o) => ({
@@ -32,6 +43,8 @@ export const serializeOrder = (o) => ({
     quantity: i.quantity,
     unitPrice: i.unitPrice,
     totalPrice: i.totalPrice,
+    selectedMetal: i.selectedMetal || '',
+    ringSize: i.ringSize || '',
   })),
   name: o.name,
   phone: o.phone,
@@ -39,6 +52,10 @@ export const serializeOrder = (o) => ({
   city: o.city,
   state: o.state,
   pinCode: o.pinCode,
+  sankalpName: o.sankalpName || '',
+  sankalpGotra: o.sankalpGotra || '',
+  sankalpRashi: o.sankalpRashi || '',
+  devoteeNote: o.devoteeNote || '',
   subtotal: o.subtotal,
   deliveryCharge: o.deliveryCharge,
   totalAmount: o.totalAmount,
@@ -98,9 +115,24 @@ export const createOrder = asyncHandler(async (req, res) => {
     throw error;
   }
 
+  const itemMap = new Map();
+  for (const i of body.items) {
+    itemMap.set(i.productId, i);
+  }
+
   const items = products.map((p) => {
     const quantity = merged.get(p._id.toString());
-    return { product: p._id, name: p.name, imageUrl: p.imageUrl, quantity, unitPrice: p.price, totalPrice: p.price * quantity };
+    const raw = itemMap.get(p._id.toString());
+    return {
+      product: p._id,
+      name: p.name,
+      imageUrl: p.imageUrl,
+      quantity,
+      unitPrice: p.price,
+      totalPrice: p.price * quantity,
+      selectedMetal: raw?.selectedMetal || '',
+      ringSize: raw?.ringSize || '',
+    };
   });
   const subtotal = items.reduce((sum, i) => sum + i.totalPrice, 0);
   const deliveryCharge = subtotal >= settings.freeDeliveryAbove ? 0 : settings.deliveryCharge;
@@ -115,6 +147,10 @@ export const createOrder = asyncHandler(async (req, res) => {
     city: body.city,
     state: body.state,
     pinCode: body.pinCode,
+    sankalpName: body.sankalpName || '',
+    sankalpGotra: body.sankalpGotra || '',
+    sankalpRashi: body.sankalpRashi || '',
+    devoteeNote: body.devoteeNote || '',
     subtotal,
     deliveryCharge,
     totalAmount: subtotal + deliveryCharge,

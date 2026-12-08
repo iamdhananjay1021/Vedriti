@@ -5,7 +5,8 @@ import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
 import broadcastRoutes from './broadcastRoutes.js';
 import { requireAdmin } from '../middlewares/authMiddleware.js';
-import { authLimiter } from '../middlewares/rateLimiter.js';
+import { authLimiter, chatReadLimiter, chatSendLimiter } from '../middlewares/rateLimiter.js';
+import * as panditChat from '../controllers/panditChatController.js';
 import { validateBody } from '../middlewares/validateRequest.js';
 
 const router = Router();
@@ -59,6 +60,11 @@ router.delete('/schedule/blocks/:group', admin.deleteBlock);
 // Vedic AI Inquiries & Devotee Consultation Sessions
 router.get('/chat-sessions', admin.listChatSessions);
 router.get('/chat-sessions/:sessionId', admin.getChatSessionDetail);
+
+router.post('/pandit-chats/:userId/image', chatSendLimiter, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '3mb' }), panditChat.replyWithImage);
+router.get('/pandit-chats', chatReadLimiter, panditChat.listThreads);
+router.get('/pandit-chats/:userId', chatReadLimiter, panditChat.getThread);
+router.post('/pandit-chats/:userId', chatSendLimiter, validateBody(panditChat.ChatMessageSchema), panditChat.replyToThread);
 
 // Admin Staff & Sub-Admins
 router.get('/staff', admin.listStaff);

@@ -5,12 +5,15 @@ import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
 import * as broadcast from '../controllers/broadcastController.js';
 import { validateQuery } from '../middlewares/validateRequest.js';
+import * as panditChat from '../controllers/panditChatController.js';
+import { chatReadLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
 router.get('/settings', catalog.getPublicSettings);
 router.get('/home', content.getHome);
 router.get('/media/:id', content.serveMedia);
+router.get('/chat-images/:id', chatReadLimiter, panditChat.serveChatImage);
 router.get('/pujas', catalog.listPujas);
 router.get('/pujas/categories', catalog.listPujaCategories);
 router.get('/pujas/:idOrSlug', catalog.getPuja);

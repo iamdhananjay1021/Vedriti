@@ -1,3 +1,4 @@
+import { PANCHANG_CITIES } from '../services/panchangService.js';
 import crypto from 'crypto';
 import { z } from 'zod';
 import mongoose from 'mongoose';
@@ -24,6 +25,8 @@ import { blockTimeRange, getAvailableSlots, releaseSlot, reserveSlot, restoreSlo
 import { serializeBooking } from './bookingController.js';
 import { restock, serializeOrder } from './orderController.js';
 import { serializeKundli } from './kundliController.js';
+import { unreadThreadCount } from './panditChatController.js';
+import { sendPush } from '../services/pushService.js';
 import { escapeRegex, sanitizeSlug } from '../utils/ids.js';
 import { DATE_REGEX, TIME_REGEX, nowInIst } from '../utils/time.js';
 import {
@@ -121,6 +124,7 @@ export const getStats = asyncHandler(async (req, res) => {
     lowStock,
     totalPujas,
     totalProducts,
+    openChats,
   ] = await Promise.all([
     Booking.countDocuments({ date: today, status: { $in: ['PENDING', 'CONFIRMED'] } }),
     Booking.countDocuments({ status: 'PENDING' }),
@@ -154,6 +158,7 @@ export const getStats = asyncHandler(async (req, res) => {
     Product.find({ isActive: true, stockQuantity: { $lte: 5 } }).select('name stockQuantity price').limit(10),
     Puja.countDocuments({ isActive: true }),
     Product.countDocuments({ isActive: true }),
+    unreadThreadCount(),
   ]);
 
   res.json({
@@ -165,6 +170,7 @@ export const getStats = asyncHandler(async (req, res) => {
       upcomingBookings,
       openOrders,
       openKundli,
+      openChats,
       totalUsers,
       newUsersThisMonth,
       activeUsers,
@@ -242,6 +248,9 @@ export const updateBooking = asyncHandler(async (req, res) => {
   const booking = await findBooking(req.params.id);
   const { status, ...rest } = req.body;
   const wasActive = ['PENDING', 'CONFIRMED'].includes(booking.status);
+  const previousStatus = booking.status;
+  const previousLink = booking.meetingLink || '';
+  const previousNote = booking.panditNote || '';
 
   if (status && status !== booking.status) {
     const willBeActive = ['PENDING', 'CONFIRMED'].includes(status);
@@ -262,6 +271,13 @@ export const updateBooking = asyncHandler(async (req, res) => {
   }
   if (rest.paymentStatus === 'PAID' && !booking.paidAt) booking.paidAt = new Date();
   await booking.save();
+  const changed =
+    booking.status !== previousStatus
+      ? { CONFIRMED: 'Your booking is confirmed', COMPLETED: 'Your puja is complete', CANCELLED: 'Your booking was cancelled', PENDING: 'Your booking was updated' }[booking.status]
+      : (booking.meetingLink || '') !== previousLink || (booking.panditNote || '') !== previousNote
+      ? 'Pandit Ji updated your booking'
+      : '';
+  if (changed) sendPush(booking.user, { title: changed, body: booking.title, data: { type: 'booking' } });
   res.json({ success: true, data: { ...serializeBooking(booking), meetingLink: booking.meetingLink } });
 });
 
@@ -286,6 +302,7 @@ export const rescheduleBooking = asyncHandler(async (req, res) => {
   booking.startTime = slot.startTime;
   booking.endTime = slot.endTime;
   await booking.save();
+  sendPush(booking.user, { title: 'Your booking was rescheduled', body: `${booking.title} • ${booking.date} ${booking.startTime}`, data: { type: 'booking' } });
   res.json({ success: true, data: serializeBooking(booking) });
 });
 
@@ -317,6 +334,7 @@ export const updateOrder = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw new AppError('Order not found', 404);
   const { status, ...rest } = req.body;
+  const previousStatus = order.status;
   if (status && status !== order.status) {
     if (order.status === 'CANCELLED') throw new AppError('Cancelled orders cannot be reopened', 400);
     if (status === 'CANCELLED') {
@@ -334,6 +352,10 @@ export const updateOrder = asyncHandler(async (req, res) => {
     order.paidAt = new Date();
   }
   await order.save();
+  if (order.status !== previousStatus) {
+    const title = { CONFIRMED: 'Your order is confirmed', SHIPPED: 'Your order is on the way', DELIVERED: 'Your order was delivered', CANCELLED: 'Your order was cancelled' }[order.status];
+    if (title) sendPush(order.user, { title, body: `Order #${order.orderId}`, data: { type: 'order' } });
+  }
   res.json({ success: true, data: serializeOrder(order) });
 });
 
@@ -371,6 +393,7 @@ export const updateKundli = asyncHandler(async (req, res) => {
   requireObjectId(req.params.id, 'Request');
   const request = await KundliRequest.findById(req.params.id);
   if (!request) throw new AppError('Request not found', 404);
+  const previousResponse = request.panditResponse || '';
   Object.entries(req.body).forEach(([key, value]) => {
     if (value !== undefined) request[key] = value;
   });
@@ -380,6 +403,9 @@ export const updateKundli = asyncHandler(async (req, res) => {
   }
   if (req.body.paymentStatus === 'PAID' && !request.paidAt) request.paidAt = new Date();
   await request.save();
+  if (request.panditResponse && request.panditResponse !== previousResponse) {
+    sendPush(request.user, { title: 'Pandit Ji replied to your kundli request', body: `Request #${request.requestId}`, data: { type: 'kundli' } });
+  }
   res.json({ success: true, data: serializeKundli(request) });
 });
 
@@ -561,6 +587,7 @@ export const PujaInputSchema = z
     packages: z.object({ panditOnly: PackageInput, withSamagri: PackageInput }),
     modes: z.array(z.enum(PUJA_MODES)).min(1, 'Select at least one mode'),
     imageUrl: z.union([z.string().trim().url(), z.literal('')]).default(''),
+    gallery: z.array(z.string().trim().url()).max(3).default([]),
     rating: z.number().min(0).max(5).default(5),
     reviewsCount: z.number().int().min(0).default(0),
     isPopular: z.boolean().default(false),
@@ -583,9 +610,29 @@ export const ProductInputSchema = z.object({
   itemsIncluded: stringList,
   stockQuantity: z.number().int().min(0).max(100000),
   imageUrl: z.union([z.string().trim().url(), z.literal('')]).default(''),
+  gallery: z.array(z.string().trim().url()).max(3).default([]),
   badge: z.string().trim().max(30).default(''),
   rating: z.number().min(0).max(5).default(5),
   reviewsCount: z.number().int().min(0).default(0),
+  isAstroProduct: z.boolean().default(false),
+  astroType: z.enum(['GEMSTONE', 'RUDRAKSHA', 'YANTRA', 'BRACELET', 'PUJA_KIT', 'OTHER']).default('OTHER'),
+  rashi: stringList,
+  planet: z.string().trim().max(100).default(''),
+  deity: z.string().trim().max(100).default(''),
+  origin: z.string().trim().max(100).default(''),
+  labCertified: z.boolean().default(true),
+  labCertificateUrl: z.string().trim().default(''),
+  carats: z.number().min(0).default(0),
+  metalOptions: z.array(z.object({ name: z.string(), priceDelta: z.number().default(0) })).default([]),
+  requiresSankalp: z.boolean().default(false),
+  wearingVidhi: z
+    .object({
+      day: z.string().default(''),
+      time: z.string().default(''),
+      finger: z.string().default(''),
+      mantra: z.string().default(''),
+    })
+    .default({}),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
 });
@@ -645,6 +692,7 @@ export const SettingsSchema = z
     supportPhone: z.string().trim().max(20),
     whatsappNumber: z.string().trim().max(20),
     supportEmail: z.union([z.string().trim().email(), z.literal('')]),
+    panchangCity: z.enum(Object.keys(PANCHANG_CITIES)),
     schedule: z.array(DaySchema).length(7),
     slotIntervalMinutes: z.union([z.literal(30), z.literal(60)]),
     bufferMinutes: z.number().int().min(0).max(240),
@@ -664,7 +712,7 @@ export const SettingsSchema = z
       DOSHA_NIVARAN: z.number().min(0),
       GENERAL_QUERY: z.number().min(0),
     }),
-    auth: z.object({ emailLogin: z.boolean(), smsLogin: z.boolean(), passwordLogin: z.boolean() }),
+    auth: z.object({ emailLogin: z.boolean(), smsLogin: z.boolean(), passwordLogin: z.boolean(), googleLogin: z.boolean().optional() }),
     deliveryCharge: z.number().min(0).max(10000),
     freeDeliveryAbove: z.number().min(0).max(1000000),
     allowPayLater: z.boolean(),
@@ -690,7 +738,77 @@ export const SettingsSchema = z
         kundli: z.boolean(),
         pandit: z.boolean(),
         japa: z.boolean(),
+        banners: z.boolean().optional(),
+        panchang: z.boolean().optional(),
+        quickActions: z.boolean().optional(),
+        nextBooking: z.boolean().optional(),
+        vrat: z.boolean().optional(),
+        geeta: z.boolean().optional(),
+        testimonials: z.boolean().optional(),
+        support: z.boolean().optional(),
       }),
+      sectionOrder: z.array(z.string().max(30)).max(30).optional(),
+      quickActions: z.array(z.object({ id: z.string().max(30), enabled: z.boolean() })).max(20).optional(),
+      pandit: z
+        .object({
+          photoUrl: z.union([z.string().trim().url(), z.literal('')]),
+          languages: z.array(z.string().trim().min(1).max(30)).max(10),
+          specialities: z.array(z.string().trim().min(1).max(40)).max(12),
+          quote: z.string().trim().max(200),
+          showStats: z.boolean(),
+          stats: z.array(z.object({ label: z.string().trim().min(1).max(30), value: z.string().trim().min(1).max(20) })).max(4),
+        })
+        .optional(),
+      festivals: z
+        .array(
+          z.object({
+            date: z.string().regex(DATE_REGEX, 'Choose a date for every festival'),
+            name: z.string().trim().min(2, 'Every festival needs a name').max(60),
+            nameHindi: z.string().trim().max(60).default(''),
+            pujaSlug: z.string().trim().max(80).default(''),
+          })
+        )
+        .max(100)
+        .optional(),
+      images: z.array(z.object({ key: z.string().regex(/^[a-z]+.[a-z0-9-]+$/).max(60), url: z.string().trim().url() })).max(100).optional(),
+      geeta: z
+        .object({
+          chapter: z.number().int().min(0).max(18),
+          verse: z.number().int().min(0).max(80),
+          sanskrit: z.string().trim().max(600),
+          hindi: z.string().trim().max(800),
+          lesson: z.string().trim().max(400),
+        })
+        .refine((g) => !g.sanskrit || (g.chapter > 0 && g.verse > 0 && g.hindi), 'Fill chapter, verse and meaning for the shloka')
+        .optional(),
+      rashifal: z
+        .object({
+          date: z.union([z.string().regex(DATE_REGEX), z.literal('')]),
+          items: z
+            .array(
+              z.object({
+                rashi: z.string().max(20),
+                prediction: z.string().trim().max(600).default(''),
+                luckyColor: z.string().trim().max(40).default(''),
+                luckyNumber: z.string().trim().max(20).default(''),
+                remedy: z.string().trim().max(200).default(''),
+              })
+            )
+            .max(12),
+        })
+        .optional(),
+      testimonials: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1).max(60),
+            city: z.string().trim().max(60).default(''),
+            puja: z.string().trim().max(80).default(''),
+            rating: z.number().int().min(1).max(5).default(5),
+            text: z.string().trim().min(5).max(300),
+          })
+        )
+        .max(20)
+        .optional(),
     }),
   })
   .partial()
@@ -704,6 +822,7 @@ export const getAuthStatus = asyncHandler(async (req, res) => {
     success: true,
     data: {
       email: { enabled: isResendConfigured(), from: config.emailFrom },
+      google: { enabled: Boolean(config.googleClientId) },
       sms: { enabled: isSmsEnabled(), provider: smsProviderName(), balance: await smsBalance() },
     },
   });
@@ -850,6 +969,7 @@ export const getChatSessionDetail = asyncHandler(async (req, res) => {
         remedy: m.remedy || '',
         action: m.action || null,
         followUps: m.followUps || [],
+        userFeedback: m.userFeedback || null,
         createdAt: m.createdAt,
       })),
     },
