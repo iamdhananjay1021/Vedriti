@@ -10,7 +10,8 @@ import * as broadcast from '../controllers/broadcastController.js';
 import { requireAuth, requireCompleteProfile } from '../middlewares/authMiddleware.js';
 import { validateBody } from '../middlewares/validateRequest.js';
 import * as panditChat from '../controllers/panditChatController.js';
-import { chatReadLimiter, chatSendLimiter } from '../middlewares/rateLimiter.js';
+import { chatReadLimiter, chatSendLimiter, eventLimiter } from '../middlewares/rateLimiter.js';
+import * as growth from '../controllers/growthController.js';
 
 const router = Router();
 
@@ -40,6 +41,11 @@ router.post('/orders/:orderId/cancel', validateBody(bookings.CancelSchema), orde
 router.post('/kundli', requireCompleteProfile, validateBody(kundli.SubmitKundliSchema), kundli.submitKundliRequest);
 router.get('/kundli', kundli.listMyKundliRequests);
 router.get('/kundli/:requestId', kundli.getMyKundliRequest);
+
+router.post('/events', eventLimiter, validateBody(growth.AppEventsSchema), growth.trackApp);
+router.post('/attribution', validateBody(growth.AttributionSchema), growth.saveAttribution);
+router.get('/preferences', growth.getPreferences);
+router.patch('/preferences', validateBody(growth.PreferencesSchema), growth.updatePreferences);
 
 router.post('/push-token', validateBody(push.PushTokenSchema), push.savePushToken);
 router.delete('/push-token', validateBody(push.PushTokenSchema), push.removePushToken);

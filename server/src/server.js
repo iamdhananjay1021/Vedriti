@@ -6,6 +6,7 @@ import { connectDatabase } from './config/db.js';
 import { startMaintenance } from './services/maintenanceService.js';
 import { startBroadcastWorker } from './services/broadcastService.js';
 import { startKeepAlive } from './services/keepAliveService.js';
+import { startFollowUpWorker } from './services/followUpService.js';
 
 const start = async () => {
   try {
@@ -24,12 +25,14 @@ const start = async () => {
   const maintenance = workersOff ? setInterval(() => undefined, 3600000) : startMaintenance();
   const broadcastWorker = workersOff ? setInterval(() => undefined, 3600000) : startBroadcastWorker();
   const keepAlive = workersOff ? null : startKeepAlive();
+  const followUps = workersOff ? null : startFollowUpWorker();
   if (workersOff) console.log('[VedRit API] Background workers are disabled (DISABLE_WORKERS=1)');
 
   const shutdown = (signal) => {
     console.log(`[VedRit API] ${signal} received, shutting down`);
     clearInterval(maintenance);
     clearInterval(broadcastWorker);
+    if (followUps) clearInterval(followUps);
     if (keepAlive) clearInterval(keepAlive);
     server.close(async () => {
       await mongoose.disconnect();

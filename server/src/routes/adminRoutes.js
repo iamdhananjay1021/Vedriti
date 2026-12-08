@@ -4,6 +4,7 @@ import * as admin from '../controllers/adminController.js';
 import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
 import broadcastRoutes from './broadcastRoutes.js';
+import * as growth from '../controllers/growthController.js';
 import { requireAdmin } from '../middlewares/authMiddleware.js';
 import { authLimiter, chatReadLimiter, chatSendLimiter } from '../middlewares/rateLimiter.js';
 import * as panditChat from '../controllers/panditChatController.js';
@@ -93,5 +94,9 @@ router.post('/samuhik-pujas/:id/proof', samuhik.adminUploadProof);
 
 // Broadcast messaging (super admin only)
 router.use('/broadcasts', broadcastRoutes);
+
+router.get('/growth', growth.getGrowth);
+router.get('/growth/automation', growth.readAutomation);
+router.put('/growth/automation', validateBody(growth.AutomationSchema), growth.updateAutomation);
 
 export default router;

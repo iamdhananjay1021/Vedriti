@@ -4,9 +4,10 @@ import * as slots from '../controllers/slotController.js';
 import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
 import * as broadcast from '../controllers/broadcastController.js';
-import { validateQuery } from '../middlewares/validateRequest.js';
+import { validateBody, validateQuery } from '../middlewares/validateRequest.js';
+import * as growth from '../controllers/growthController.js';
 import * as panditChat from '../controllers/panditChatController.js';
-import { chatReadLimiter } from '../middlewares/rateLimiter.js';
+import { chatReadLimiter, eventLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
@@ -26,6 +27,8 @@ router.get('/products', catalog.listProducts);
 router.get('/products/:idOrSlug', catalog.getProduct);
 router.get('/slots', validateQuery(slots.SlotQuerySchema), slots.getSlots);
 router.get('/slots/calendar', validateQuery(slots.SlotQuerySchema), slots.getCalendar);
+
+router.post('/events', eventLimiter, validateBody(growth.WebEventsSchema), growth.trackWeb);
 
 router.get('/unsubscribe', broadcast.unsubscribe);
 router.post('/unsubscribe', broadcast.unsubscribePost);

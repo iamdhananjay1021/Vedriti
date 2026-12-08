@@ -39,6 +39,14 @@ const UserSchema = new Schema(
     pushTokens: { type: [String], default: [], select: false },
     isBlocked: { type: Boolean, default: false },
     marketingOptOut: { type: Boolean, default: false },
+    whatsappOptIn: { type: Boolean, default: false },
+    acquisition: {
+      source: { type: String, default: '' },
+      medium: { type: String, default: '' },
+      campaign: { type: String, default: '' },
+      referrer: { type: String, default: '' },
+      at: { type: Date },
+    },
     lastLoginAt: { type: Date },
     // Nitya Puja Virtual Mandir & Japa Tracker
     dailyPujaStreak: { type: Number, default: 0 },

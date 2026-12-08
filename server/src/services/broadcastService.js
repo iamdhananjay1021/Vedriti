@@ -214,6 +214,8 @@ const sendEmailBatch = async (items) => {
   return items.map((_, index) => (failed.has(index) ? { ok: false, error: failed.get(index) } : { ok: true, id: ids[next++] || '' }));
 };
 
+export const sendMail = async (item) => (await sendEmailBatch([item]))[0];
+
 export const sendTestEmail = async (to, broadcast) => {
   const sample = { name: 'Test Devotee', email: to, phone: '', city: '' };
   const { subject, html, text } = renderEmail(broadcast, sample, isMarketing(broadcast.type) ? '#' : '');
