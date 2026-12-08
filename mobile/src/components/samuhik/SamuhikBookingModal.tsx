@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, View, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert, Platform, ActivityIndicator, Vibration, Image } from 'react-native';
 import { useAppData } from '../../context/AppDataContext';
+import { openPayment } from '../../services/payment';
 import { Text, TextInput } from '../ui/Typography';
 import {
   X,
@@ -155,6 +156,10 @@ export const SamuhikBookingModal: React.FC<Props> = ({
 
     try {
       const res = await api.enrollSamuhikPuja(puja.id || (puja as any)._id, payload);
+      if (res.paymentUrl && !(await openPayment(res.paymentUrl, 'samuhik', res.booking.bookingId))) {
+        Alert.alert('भुगतान पूरा नहीं हुआ', 'संकल्प भुगतान के बाद ही पंजीकृत होगा। आप दोबारा प्रयास कर सकते हैं।');
+        return;
+      }
       setConfirmedBooking(res.booking);
       Vibration.vibrate([0, 80, 60, 100]);
       onSuccess(res.booking?.bookingId || 'SP-CONFIRMED');
@@ -584,12 +589,13 @@ export const SamuhikBookingModal: React.FC<Props> = ({
               </View>
 
               <View style={styles.paymentMethodsRow}>
-                {online ? (
                 <TouchableOpacity
                   onPress={() => setPaymentMethod('ONLINE')}
+                  disabled={!online}
                   style={[
                     styles.payMethodCard,
                     paymentMethod === 'ONLINE' && styles.payMethodCardActive,
+                    !online && styles.payMethodCardDisabled,
                   ]}
                   activeOpacity={0.8}
                 >
@@ -603,10 +609,9 @@ export const SamuhikBookingModal: React.FC<Props> = ({
                     >
                       ऑनलाइन (UPI / Card)
                     </Text>
-                    <Text style={styles.payMethodSub}>तुरंत रसीद व पुष्टि</Text>
+                    <Text style={styles.payMethodSub}>{online ? 'तुरंत रसीद व पुष्टि' : 'जल्द आ रहा है'}</Text>
                   </View>
                 </TouchableOpacity>
-                ) : null}
 
                 <TouchableOpacity
                   onPress={() => setPaymentMethod('PAY_LATER')}
@@ -1056,6 +1061,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  payMethodCardDisabled: { opacity: 0.5 },
   payMethodCard: {
     flex: 1,
     flexDirection: 'row',

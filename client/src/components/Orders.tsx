@@ -18,7 +18,20 @@ const STATUS: Record<string, string> = {
 
 const label = (status: string) => STATUS[status] ?? status.replace(/_/g, " ").toLowerCase();
 const day = (value: string) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const paymentLabel = (order: Order) => (order.paymentStatus === "PAID" ? "Paid online" : order.paymentMethod === "COD" ? "Cash on delivery" : order.paymentStatus === "REFUNDED" ? "Refunded" : "Payment pending");
+const paymentLabel = (order: Order) => {
+  if (order.paymentStatus === "REFUNDED") return "Refunded";
+  if (order.refundStatus) return "Refund in progress";
+  if (order.paymentStatus === "PAID") return order.paymentMethod === "COD" ? "Paid" : "Paid online";
+  if (order.paymentMethod === "COD") return "Cash on delivery";
+  return order.status === "CANCELLED" ? "Not paid" : "Payment pending";
+};
+
+const bannerText = (order: Order, payment: string, placed: boolean) => {
+  if (payment === "refunded" || (payment && order.refundStatus)) return "Your money is being returned to your original payment method.";
+  if (payment && order.paymentStatus === "PAID") return "Payment successful. Your order is confirmed.";
+  if (payment === "failed") return "Payment was not completed.";
+  return placed ? "Your order is placed." : "";
+};
 
 function useLoad<T>(path: string | null) {
   const token = useToken();
@@ -82,6 +95,17 @@ export function OrderDetail() {
   const { token, data: order, error, reload, setData } = useLoad<Order>(query?.id ? `/me/orders/${query.id}` : null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [checks, setChecks] = useState(0);
+  const waiting = Boolean(query?.payment) && order?.paymentStatus === "PENDING" && order.status !== "CANCELLED";
+
+  useEffect(() => {
+    if (!waiting || checks >= 5) return;
+    const timer = setTimeout(() => {
+      reload();
+      setChecks((n) => n + 1);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [waiting, checks, reload]);
 
   if (token === null || !query) return <p className="text-body">Loading…</p>;
   if (!token) return <div className="mx-auto max-w-md"><SignIn /></div>;
@@ -89,7 +113,7 @@ export function OrderDetail() {
   if (!order) return <p className="text-body">Loading…</p>;
 
   const unpaid = order.paymentMethod === "ONLINE" && order.paymentStatus === "PENDING" && order.status !== "CANCELLED";
-  const banner = order.paymentStatus === "PAID" && query.payment ? "Payment successful. Your order is confirmed." : query.placed ? "Your order is placed." : unpaid && query.payment === "failed" ? "Payment was not completed." : "";
+  const banner = bannerText(order, query.payment, query.placed);
 
   const act = async (task: () => Promise<void>) => {
     setBusy(true);

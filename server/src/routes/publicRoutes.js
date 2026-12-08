@@ -3,6 +3,7 @@ import * as catalog from '../controllers/catalogController.js';
 import * as slots from '../controllers/slotController.js';
 import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
+import * as emails from '../controllers/emailController.js';
 import * as broadcast from '../controllers/broadcastController.js';
 import { validateBody, validateQuery } from '../middlewares/validateRequest.js';
 import * as growth from '../controllers/growthController.js';
@@ -30,6 +31,7 @@ router.get('/slots/calendar', validateQuery(slots.SlotQuerySchema), slots.getCal
 
 router.post('/events', eventLimiter, validateBody(growth.WebEventsSchema), growth.trackWeb);
 
+router.post('/emails/webhook', emails.emailWebhook);
 router.get('/unsubscribe', broadcast.unsubscribe);
 router.post('/unsubscribe', broadcast.unsubscribePost);
 

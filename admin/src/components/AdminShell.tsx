@@ -25,6 +25,7 @@ import {
   TrendingUp,
   Users,
   X,
+  Mail,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
@@ -38,6 +39,7 @@ export type AdminTab =
   | 'schedule'
   | 'kundli'
   | 'orders'
+  | 'emails'
   | 'catalog'
   | 'devotees'
   | 'inquiries'
@@ -60,6 +62,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
     schedule: 'Schedule & Slots',
     kundli: 'Kundli Requests',
     orders: 'Kit Orders',
+    emails: 'Order Emails',
     catalog: 'Pujas & Products',
     devotees: 'Devotees',
     inquiries: 'Vedic Inquiries',
@@ -79,6 +82,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
     schedule: 'शेड्यूल व स्लॉट्स',
     kundli: 'कुंडली परामर्श (Kundli)',
     orders: 'सामग्री ऑर्डर (Orders)',
+    emails: 'ऑर्डर ईमेल',
     catalog: 'पूजा व उत्पाद कैटलॉग',
     devotees: 'यजमान (Devotees)',
     inquiries: 'वैदिक पूछताछ (Inquiries)',
@@ -100,6 +104,7 @@ export const TABS: { id: AdminTab; icon: React.ElementType }[] = [
   { id: 'schedule', icon: CalendarClock },
   { id: 'kundli', icon: ScrollText },
   { id: 'orders', icon: ShoppingBag },
+  { id: 'emails', icon: Mail },
   { id: 'catalog', icon: Layers },
   { id: 'devotees', icon: Users },
   { id: 'inquiries', icon: MessageSquare },

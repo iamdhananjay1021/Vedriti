@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { paymentFields } from './paymentFields.js';
 import { KUNDLI_STATUS, KUNDLI_TYPES, PAYMENT_STATUS } from '../config/constants.js';
 
 const { Schema } = mongoose;
@@ -28,10 +29,7 @@ const KundliRequestSchema = new Schema(
     amount: { type: Number, required: true, min: 0 },
     paymentMethod: { type: String, enum: ['ONLINE', 'PAY_LATER'], required: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'PENDING', index: true },
-    paymentLinkId: { type: String },
-    paymentLinkUrl: { type: String },
-    razorpayPaymentId: { type: String },
-    paidAt: { type: Date },
+    ...paymentFields,
     status: { type: String, enum: KUNDLI_STATUS, default: 'SUBMITTED', index: true },
     panditResponse: { type: String, trim: true, default: '' },
     reportUrl: { type: String, trim: true, default: '' },

@@ -206,6 +206,7 @@ export interface Booking {
   paymentMethod: 'ONLINE' | 'PAY_LATER';
   paymentStatus: PaymentStatus;
   paymentUrl: string | null;
+  refundStatus?: string;
   status: BookingStatus;
   meetingLink: string;
   panditNote: string;
@@ -245,6 +246,7 @@ export interface Order {
   paymentMethod: 'ONLINE' | 'COD';
   paymentStatus: PaymentStatus;
   paymentUrl: string | null;
+  refundStatus?: string;
   status: OrderStatus;
   courierPartner: string;
   trackingNumber: string;

@@ -11,6 +11,7 @@ import { SamuhikTab } from '../../components/tabs/SamuhikTab';
 import { ScheduleTab } from '../../components/tabs/ScheduleTab';
 import { KundliTab } from '../../components/tabs/KundliTab';
 import { OrdersTab } from '../../components/tabs/OrdersTab';
+import { EmailsTab } from '../../components/tabs/EmailsTab';
 import { CatalogTab } from '../../components/tabs/CatalogTab';
 import { DevoteesTab } from '../../components/tabs/DevoteesTab';
 import { InquiriesTab } from '../../components/tabs/InquiriesTab';
@@ -101,6 +102,7 @@ export default function AdminPage() {
       {tab === 'schedule' && <ScheduleTab />}
       {tab === 'kundli' && <KundliTab onChanged={refreshBadges} />}
       {tab === 'orders' && <OrdersTab onChanged={refreshBadges} />}
+      {tab === 'emails' && <EmailsTab />}
       {tab === 'catalog' && <CatalogTab />}
       {tab === 'devotees' && <DevoteesTab />}
       {tab === 'inquiries' && <InquiriesTab />}

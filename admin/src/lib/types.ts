@@ -59,6 +59,9 @@ export interface OrderItem {
 export interface Order {
   id: string;
   channel?: 'app' | 'web';
+  refundStatus?: '' | 'REQUESTED' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
+  refundAmount?: number;
+  refundError?: string;
   orderId: string;
   items: OrderItem[];
   name: string;
@@ -669,6 +672,33 @@ export interface Automation {
   quietToHour: number;
   steps: AutomationStep[];
   providers: { push: boolean; email: boolean; whatsapp: boolean };
+}
+
+export type EmailStatus = 'QUEUED' | 'SENDING' | 'SENT' | 'DELAYED' | 'DELIVERED' | 'OPENED' | 'CLICKED' | 'BOUNCED' | 'COMPLAINED' | 'FAILED';
+
+export interface EmailLog {
+  _id: string;
+  to: string;
+  kind: string;
+  reference: string;
+  subject: string;
+  status: EmailStatus;
+  error: string;
+  sentAt?: string;
+  deliveredAt?: string;
+  openedAt?: string;
+  clickedAt?: string;
+  createdAt: string;
+}
+
+export interface EmailPage {
+  items: EmailLog[];
+  total: number;
+  page: number;
+  limit: number;
+  counts: Partial<Record<EmailStatus, number>>;
+  sending: boolean;
+  tracking: boolean;
 }
 
 export interface Growth {

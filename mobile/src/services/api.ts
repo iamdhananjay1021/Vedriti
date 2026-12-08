@@ -122,6 +122,7 @@ export interface CreateOrderInput {
   state: string;
   pinCode: string;
   paymentMethod: 'ONLINE' | 'COD';
+  requestKey?: string;
   sankalpName?: string;
   sankalpGotra?: string;
   sankalpRashi?: string;
@@ -138,7 +139,7 @@ export interface CreateKundliInput {
   paymentMethod: 'ONLINE' | 'PAY_LATER';
 }
 
-export type PaymentRefType = 'booking' | 'order' | 'kundli';
+export type PaymentRefType = 'booking' | 'order' | 'kundli' | 'samuhik';
 
 export interface EmailOtpResult {
   email: string;
@@ -274,8 +275,8 @@ export const api = {
   samuhikPujas: () => request<ApiSamuhikPuja[]>('GET', '/samuhik-pujas', undefined, false),
   samuhikPuja: (slugOrId: string) => request<ApiSamuhikPuja>('GET', `/samuhik-pujas/${slugOrId}`, undefined, false),
   enrollSamuhikPuja: (id: string, input: SamuhikEnrollInput) =>
-    request<{ message: string; booking: any }>('POST', `/samuhik-pujas/${id}/enroll`, input, true),
-  mySamuhikBookings: () => request<any[]>('GET', '/devotee/samuhik-bookings', undefined, true),
+    request<{ booking: any; paymentUrl: string | null }>('POST', `/me/samuhik-pujas/${id}/join`, input, true),
+  mySamuhikBookings: () => request<any[]>('GET', '/me/samuhik-bookings', undefined, true),
 
   notifications: () => request<{ unreadCount: number; items: InboxNotification[] }>('GET', '/me/notifications', undefined, true),
   markNotificationsRead: (ids?: string[]) => request<{ success: boolean }>('POST', '/me/notifications/read', ids ? { ids } : {}, true),

@@ -40,6 +40,7 @@ export interface Order {
   totalAmount: number;
   paymentMethod: "ONLINE" | "COD";
   paymentStatus: string;
+  refundStatus?: string;
   status: string;
   courierPartner: string;
   trackingNumber: string;

@@ -5,6 +5,7 @@ import * as content from '../controllers/contentController.js';
 import * as samuhik from '../controllers/samuhikController.js';
 import broadcastRoutes from './broadcastRoutes.js';
 import * as growth from '../controllers/growthController.js';
+import * as emails from '../controllers/emailController.js';
 import { requireAdmin } from '../middlewares/authMiddleware.js';
 import { authLimiter, chatReadLimiter, chatSendLimiter } from '../middlewares/rateLimiter.js';
 import * as panditChat from '../controllers/panditChatController.js';
@@ -26,6 +27,10 @@ router.post('/bookings/:id/reschedule', validateBody(admin.RescheduleSchema), ad
 
 router.get('/orders', admin.listOrders);
 router.patch('/orders/:id', validateBody(admin.UpdateOrderSchema), admin.updateOrder);
+router.post('/orders/:id/refund', admin.refundOrder);
+
+router.get('/emails', emails.listEmails);
+router.post('/emails/:id/resend', emails.resendLoggedEmail);
 
 router.get('/kundli', admin.listKundli);
 router.patch('/kundli/:id', validateBody(admin.UpdateKundliSchema), admin.updateKundli);

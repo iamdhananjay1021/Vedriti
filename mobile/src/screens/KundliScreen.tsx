@@ -511,13 +511,13 @@ export const KundliScreen: React.FC<KundliScreenProps> = ({ onViewRequests, onNo
                   { value: 'ENGLISH', label: 'English' },
                 ]}
               />
-              {fee > 0 && online && settings?.allowPayLater ? (
+              {fee > 0 && (settings?.allowPayLater || !online) ? (
                 <Chips
                   label={hi ? 'भुगतान' : 'Payment'}
                   value={paymentMethod}
                   onChange={setPaymentMethod}
                   options={[
-                    { value: 'ONLINE', label: hi ? 'अभी ऑनलाइन' : 'Pay online now' },
+                    { value: 'ONLINE', label: online ? (hi ? 'अभी ऑनलाइन' : 'Pay online now') : hi ? 'ऑनलाइन • जल्द' : 'Online • Coming soon', disabled: !online },
                     { value: 'PAY_LATER', label: hi ? 'बाद में' : 'Pay later' },
                   ]}
                 />

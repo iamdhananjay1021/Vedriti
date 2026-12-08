@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { KundliRequest } from '../models/KundliRequest.js';
 import { getSettings } from '../models/Settings.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
-import { attachPaymentLink, refreshFromGateway } from '../services/paymentService.js';
+import { startPayment, syncPayment } from '../services/paymentService.js';
 import { generateReference, normalizePhone } from '../utils/ids.js';
 import { DATE_REGEX, TIME_REGEX } from '../utils/time.js';
 import { ID_PREFIX, KUNDLI_TYPES } from '../config/constants.js';
@@ -92,8 +92,7 @@ export const submitKundliRequest = asyncHandler(async (req, res) => {
 
   if (request.paymentMethod === 'ONLINE' && request.paymentStatus === 'PENDING') {
     try {
-      await attachPaymentLink('kundli', request, {
-        amount,
+      await startPayment('kundli', request, {
         customer: { name: body.primaryPerson.fullName, phone: contactPhone, email: req.user.email },
         description: `Kundli request ${request.requestId}`,
       });
@@ -114,5 +113,5 @@ export const listMyKundliRequests = asyncHandler(async (req, res) => {
 export const getMyKundliRequest = asyncHandler(async (req, res) => {
   const request = await KundliRequest.findOne({ requestId: req.params.requestId, user: req.userId });
   if (!request) throw new AppError('Request not found', 404);
-  res.json({ success: true, data: serializeKundli(await refreshFromGateway(request)) });
+  res.json({ success: true, data: serializeKundli((await syncPayment('kundli', request)).doc) });
 });

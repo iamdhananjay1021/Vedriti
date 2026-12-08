@@ -1,43 +1,62 @@
 import { Booking } from '../models/Booking.js';
 import { Order } from '../models/Order.js';
-import { releaseSlot } from './slotService.js';
-import { refreshFromGateway } from './paymentService.js';
-import { restock } from '../controllers/orderController.js';
-import { nowInIst } from '../utils/time.js';
+import { KundliRequest } from '../models/KundliRequest.js';
+import { SamuhikBooking } from '../models/SamuhikBooking.js';
 import { SlotHold } from '../models/SlotHold.js';
+import { PAYMENT_TYPES } from './paymentTypes.js';
+import { fulfilPaid, refreshRefund, syncPayment } from './paymentService.js';
+import { cancelBooking, cancelOrder, cancelSamuhik } from './cancellationService.js';
+import { retryDueEmails } from './mailService.js';
+import { nowInIst } from '../utils/time.js';
 
-const expireUnpaidBookings = async () => {
-  const expired = await Booking.find({
-    paymentMethod: 'ONLINE',
-    paymentStatus: 'PENDING',
-    status: 'PENDING',
-    paymentExpiresAt: { $lt: new Date() },
-  }).limit(200);
-  for (const stale of expired) {
-    const booking = await refreshFromGateway(stale);
-    if (booking.paymentStatus === 'PAID') continue;
-    booking.status = 'CANCELLED';
-    booking.cancelledBy = 'SYSTEM';
-    booking.cancelReason = 'Payment was not completed in time';
-    await booking.save();
-    await releaseSlot(booking._id);
+const BATCH = 200;
+const INTERVAL_MS = 5 * 60 * 1000;
+const EXPIRY_REASON = 'Payment was not completed in time';
+
+const EXPIRABLE = [
+  { type: 'order', model: Order, status: 'PLACED', cancel: cancelOrder },
+  { type: 'booking', model: Booking, status: 'PENDING', cancel: cancelBooking },
+  { type: 'samuhik', model: SamuhikBooking, status: 'PENDING', cancel: cancelSamuhik },
+];
+
+const each = async (docs, task) => {
+  for (const doc of docs) {
+    try {
+      await task(doc);
+    } catch (error) {
+      console.error('[Maintenance]', doc._id.toString(), error.message);
+    }
   }
 };
 
-const expireUnpaidOrders = async () => {
-  const expired = await Order.find({
-    paymentMethod: 'ONLINE',
-    paymentStatus: 'PENDING',
-    status: 'PLACED',
-    paymentExpiresAt: { $lt: new Date() },
-  }).limit(200);
-  for (const stale of expired) {
-    const order = await refreshFromGateway(stale);
-    if (order.paymentStatus === 'PAID') continue;
-    order.status = 'CANCELLED';
-    order.cancelReason = 'Payment was not completed in time';
-    await order.save();
-    await restock(order);
+const expireUnpaid = async ({ type, model, status, cancel }) => {
+  const stale = await model
+    .find({ paymentMethod: 'ONLINE', paymentStatus: 'PENDING', status, paymentExpiresAt: { $lt: new Date() } })
+    .limit(BATCH);
+  await each(stale, async (doc) => {
+    const { doc: synced, checked } = await syncPayment(type, doc);
+    if (!checked || synced.paymentStatus !== 'PENDING') return;
+    await cancel(synced, { by: 'SYSTEM', reason: EXPIRY_REASON, allowed: [status], filter: { paymentStatus: 'PENDING', status } });
+  });
+};
+
+const confirmPaidLeftovers = async () => {
+  for (const { type, model, status } of EXPIRABLE) {
+    const left = await model.find({ paymentMethod: 'ONLINE', paymentStatus: 'PAID', status }).limit(BATCH);
+    await each(left, (doc) => fulfilPaid(type, doc));
+  }
+};
+
+const checkPendingKundli = async () => {
+  const recent = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const pending = await KundliRequest.find({ paymentStatus: 'PENDING', paymentLinkExpiresAt: { $gt: recent } }).limit(BATCH);
+  await each(pending, (doc) => syncPayment('kundli', doc));
+};
+
+const checkRefunds = async () => {
+  for (const [type, { model }] of Object.entries(PAYMENT_TYPES)) {
+    const waiting = await model.find({ 'refund.status': 'PROCESSING' }).limit(BATCH);
+    await each(waiting, (doc) => refreshRefund(type, doc));
   }
 };
 
@@ -47,16 +66,24 @@ const releasePastHolds = async () => {
 };
 
 export const runMaintenance = async () => {
-  try {
-    await expireUnpaidBookings();
-    await expireUnpaidOrders();
-    await releasePastHolds();
-  } catch (error) {
-    console.error('[Maintenance] failed', error);
+  const jobs = [
+    ...EXPIRABLE.map((entry) => () => expireUnpaid(entry)),
+    confirmPaidLeftovers,
+    checkPendingKundli,
+    checkRefunds,
+    retryDueEmails,
+    releasePastHolds,
+  ];
+  for (const job of jobs) {
+    try {
+      await job();
+    } catch (error) {
+      console.error('[Maintenance] failed', error);
+    }
   }
 };
 
 export const startMaintenance = () => {
   runMaintenance();
-  return setInterval(runMaintenance, 5 * 60 * 1000);
+  return setInterval(runMaintenance, INTERVAL_MS);
 };

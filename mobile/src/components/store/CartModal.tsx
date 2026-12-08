@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ScreenHeader } from '../common/AppHeader';
 import { KeyboardAwareScrollView } from '../ui/KeyboardAwareScrollView';
 import { ActivityIndicator, Alert, Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -41,6 +41,7 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [picked, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
   const online = settings?.onlinePayment !== false;
+  const checkout = useRef({ signature: '', key: '' });
   const paymentMethod = online ? picked : 'COD';
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
@@ -105,9 +106,15 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
   const placeOrder = async () => {
     if (!validate()) return;
     setSubmitting(true);
+    const items = cart.lines.map((l) => ({ productId: l.kit.id, quantity: l.quantity }));
+    const signature = JSON.stringify([items, paymentMethod, form]);
+    if (checkout.current.signature !== signature) {
+      checkout.current = { signature, key: `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+    }
     try {
       const created = await api.createOrder({
-        items: cart.lines.map((l) => ({ productId: l.kit.id, quantity: l.quantity })),
+        items,
+        requestKey: checkout.current.key,
         name: form.name.trim(),
         phone: form.phone,
         address: form.address.trim(),
@@ -119,6 +126,7 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
         sankalpGotra: sankalp.gotra.trim() || undefined,
         sankalpRashi: sankalp.rashi.trim() || undefined,
       });
+      checkout.current = { signature: '', key: '' };
       cart.clear();
       setOrder(created);
       setStep('done');
@@ -247,8 +255,13 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
     );
 
   const methods = [
-    ...(online ? [{ value: 'ONLINE' as const, label: hi ? 'ऑनलाइन' : 'Pay online', Icon: CreditCard }] : []),
-    ...(settings?.allowCod ? [{ value: 'COD' as const, label: hi ? 'कैश ऑन डिलीवरी' : 'Cash on delivery', Icon: Banknote }] : []),
+    {
+      value: 'ONLINE' as const,
+      label: online ? (hi ? 'ऑनलाइन' : 'Pay online') : hi ? 'ऑनलाइन • जल्द' : 'Online • Coming soon',
+      Icon: CreditCard,
+      disabled: !online,
+    },
+    ...(settings?.allowCod ? [{ value: 'COD' as const, label: hi ? 'कैश ऑन डिलीवरी' : 'Cash on delivery', Icon: Banknote, disabled: false }] : []),
   ];
 
   const renderAddress = () => (
@@ -304,16 +317,17 @@ export const CartModal: React.FC<Props> = ({ visible, onClose, onViewOrders }) =
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{hi ? 'भुगतान का तरीका' : 'Payment method'}</Text>
         <View style={styles.split}>
-          {methods.map(({ value, label, Icon }) => {
+          {methods.map(({ value, label, Icon, disabled }) => {
             const active = paymentMethod === value;
             return (
               <TouchableOpacity
                 key={value}
-                style={[styles.method, active && styles.methodActive]}
+                style={[styles.method, active && styles.methodActive, disabled && styles.methodDisabled]}
                 onPress={() => setPaymentMethod(value)}
+                disabled={disabled}
                 activeOpacity={0.85}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
+                accessibilityState={{ selected: active, disabled }}
               >
                 <Icon size={24} color={active ? '#E8590C' : C.mutedText} />
                 <Text style={[styles.methodText, active && styles.methodTextActive]}>{label}</Text>
@@ -472,6 +486,7 @@ const styles = StyleSheet.create({
   savingsText: { fontSize: 13, fontWeight: '800', color: '#12936B', textAlign: 'center' },
   multiline: { minHeight: 70, textAlignVertical: 'top' },
   split: { flexDirection: 'row', gap: 10 },
+  methodDisabled: { opacity: 0.5 },
   method: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 88, padding: 10, borderRadius: 18, borderWidth: 2, borderColor: '#F1E6D8' },
   methodActive: { borderColor: '#FF7A45', backgroundColor: '#FFF3EA' },
   methodText: { fontSize: 12.5, fontWeight: '700', color: C.mutedText, textAlign: 'center' },

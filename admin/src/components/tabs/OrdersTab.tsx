@@ -7,6 +7,7 @@ import type { Order, OrderStatus } from '../../lib/types';
 import { useLoader } from '../../lib/useLoader';
 import { formatDate, formatDateTime, ORDER_STATUS, PAYMENT_STATUS, rupees, telLink, TONE, waLink } from '../../lib/format';
 import { exportToCsv } from '../../lib/exportCsv';
+import { EmailList } from '../EmailList';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Modal, Pagination, Row, Select, Spinner, Textarea, useToast } from '../ui';
 
 const NEXT: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
@@ -263,6 +264,25 @@ export function OrdersTab({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+function OrderEmails({ orderId, status, onError }: { orderId: string; status: OrderStatus; onError: (m: string) => void }) {
+  const fetcher = useCallback(() => adminApi.emails({ reference: orderId, status: 'ALL', search: '', page: 1, limit: 20 }), [orderId]);
+  const { data, error, reload } = useLoader(fetcher);
+
+  useEffect(() => {
+    const timer = setTimeout(reload, 2500);
+    return () => clearTimeout(timer);
+  }, [status, reload]);
+
+  return (
+    <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+      <h4 className="text-sm font-extrabold text-[var(--text-primary)]">Emails</h4>
+      {error ? <ErrorBox message={error} onRetry={reload} /> : null}
+      {data && !data.items.length ? <p className="mt-1 text-xs text-[var(--text-muted)]">No emails sent for this order</p> : null}
+      {data?.items.length ? <EmailList emails={data.items} onResent={reload} onError={onError} /> : null}
+    </div>
+  );
+}
+
 function OrderDetail({
   order,
   onClose,
@@ -299,8 +319,21 @@ function OrderDetail({
     update('next', { status: next.status, courierPartner, trackingNumber, adminNote }, `Order ${ORDER_STATUS[next.status].toLowerCase()}`);
   };
 
+  const refundable = order.status === 'CANCELLED' && order.paymentStatus === 'PAID';
+  const refundOnline = async () => {
+    setBusy('refund');
+    try {
+      onSaved(await adminApi.refundOrder(order.id), 'Refund started');
+    } catch (e) {
+      onError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const cancel = () => {
-    if (!window.confirm('Cancel this order? Stock will be added back.')) return;
+    const warning = order.paymentMethod === 'ONLINE' && order.paymentStatus === 'PAID' ? ' The online payment will be refunded.' : '';
+    if (!window.confirm(`Cancel this order? Stock will be added back.${warning}`)) return;
     update('cancel', { status: 'CANCELLED', cancelReason: 'Cancelled by store' }, 'Order cancelled');
   };
 
@@ -321,8 +354,13 @@ function OrderDetail({
               Cancel order
             </Button>
           ) : null}
-          {order.paymentStatus === 'PAID' && order.status === 'CANCELLED' ? (
-            <Button variant="outline" loading={busy === 'refund'} onClick={() => update('refund', { paymentStatus: 'REFUNDED' }, 'Marked refunded')}>
+          {refundable && order.paymentMethod === 'ONLINE' && (!order.refundStatus || order.refundStatus === 'FAILED') ? (
+            <Button variant="outline" loading={busy === 'refund'} onClick={refundOnline}>
+              {order.refundStatus === 'FAILED' ? 'Retry refund' : 'Refund online'}
+            </Button>
+          ) : null}
+          {refundable && order.refundStatus !== 'PROCESSING' ? (
+            <Button variant="outline" loading={busy === 'manual'} onClick={() => update('manual', { paymentStatus: 'REFUNDED' }, 'Marked refunded')}>
               Mark refunded
             </Button>
           ) : null}
@@ -342,6 +380,11 @@ function OrderDetail({
         <Badge tone={TONE[order.paymentStatus]}>
           {order.paymentMethod === 'COD' ? 'Cash on Delivery (COD)' : 'Prepaid Online'} • {PAYMENT_STATUS[order.paymentStatus]}
         </Badge>
+        {order.refundStatus ? (
+          <Badge tone={order.refundStatus === 'FAILED' ? 'red' : order.refundStatus === 'PROCESSED' ? 'green' : 'amber'}>
+            Refund {order.refundStatus.toLowerCase()}
+          </Badge>
+        ) : null}
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)]/40 p-4">
@@ -380,6 +423,9 @@ function OrderDetail({
           </div>
         </div>
       </div>
+
+      {order.refundError ? <p className="mt-3 text-xs font-bold text-[var(--red)]">{order.refundError}</p> : null}
+      <OrderEmails orderId={order.orderId} status={order.status} onError={onError} />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
         <Input label="Courier Partner" value={courierPartner} onChange={(e) => setCourier(e.target.value)} placeholder="e.g. India Post, Delhivery, DTDC, BlueDart" />

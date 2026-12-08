@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { paymentFields } from './paymentFields.js';
 import { ORDER_STATUS, PAYMENT_STATUS } from '../config/constants.js';
 
 const { Schema } = mongoose;
@@ -39,11 +40,9 @@ const OrderSchema = new Schema(
     totalAmount: { type: Number, required: true, min: 0 },
     paymentMethod: { type: String, enum: ['ONLINE', 'COD'], required: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'PENDING', index: true },
-    paymentLinkId: { type: String },
-    paymentLinkUrl: { type: String },
-    paymentExpiresAt: { type: Date, index: true },
-    razorpayPaymentId: { type: String },
-    paidAt: { type: Date },
+    ...paymentFields,
+    requestKey: { type: String },
+    cancelledBy: { type: String, enum: ['', 'USER', 'ADMIN', 'SYSTEM'], default: '' },
     status: { type: String, enum: ORDER_STATUS, default: 'PLACED', index: true },
     courierPartner: { type: String, trim: true, default: '' },
     trackingNumber: { type: String, trim: true, default: '' },
@@ -54,6 +53,7 @@ const OrderSchema = new Schema(
 );
 
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ user: 1, requestKey: 1 }, { unique: true, partialFilterExpression: { requestKey: { $type: 'string' } } });
 OrderSchema.set('toJSON', { versionKey: false });
 
 export const Order = mongoose.models.Order || mongoose.model('Order', OrderSchema);

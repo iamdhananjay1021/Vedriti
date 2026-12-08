@@ -143,7 +143,7 @@ export const DateField: React.FC<DateFieldProps> = ({
 };
 
 interface ChipsProps<T extends string> {
-  options: { value: T; label: string; hint?: string }[];
+  options: { value: T; label: string; hint?: string; disabled?: boolean }[];
   value: T | null;
   onChange: (value: T) => void;
   label?: string;
@@ -161,10 +161,11 @@ export function Chips<T extends string>({ options, value, onChange, label, error
             <TouchableOpacity
               key={o.value}
               onPress={() => onChange(o.value)}
+              disabled={o.disabled}
               activeOpacity={0.8}
-              style={[styles.chip, active && styles.chipActive]}
+              style={[styles.chip, active && styles.chipActive, o.disabled && styles.chipDisabled]}
               accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: active, disabled: o.disabled }}
             >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
             </TouchableOpacity>
@@ -250,6 +251,7 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     backgroundColor: '#FFF',
   },
+  chipDisabled: { opacity: 0.5 },
   chipActive: { backgroundColor: '#F4693A', borderColor: '#F4693A' },
   chipText: { fontSize: 13, fontWeight: '600', color: C.bodyText },
   chipTextActive: { color: '#FFF' },

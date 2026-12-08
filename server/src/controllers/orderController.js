@@ -5,7 +5,10 @@ import { User } from '../models/User.js';
 import { Product } from '../models/Product.js';
 import { getSettings } from '../models/Settings.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
-import { attachPaymentLink, refreshFromGateway } from '../services/paymentService.js';
+import { startPayment, syncPayment } from '../services/paymentService.js';
+import { releaseStock, reserveStock } from '../services/stockService.js';
+import { cancelOrder } from '../services/cancellationService.js';
+import { notifyOrder } from '../services/notificationService.js';
 import { generateReference, normalizePhone } from '../utils/ids.js';
 import { ID_PREFIX } from '../config/constants.js';
 
@@ -29,6 +32,7 @@ export const CreateOrderSchema = z.object({
   pinCode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Valid 6-digit PIN code is required'),
   paymentMethod: z.enum(['ONLINE', 'COD']),
   channel: z.enum(['app', 'web']).default('app'),
+  requestKey: z.string().trim().min(8).max(64).optional(),
   sankalpName: z.string().trim().optional(),
   sankalpGotra: z.string().trim().optional(),
   sankalpRashi: z.string().trim().optional(),
@@ -64,7 +68,10 @@ export const serializeOrder = (o) => ({
   totalAmount: o.totalAmount,
   paymentMethod: o.paymentMethod,
   paymentStatus: o.paymentStatus,
-  paymentUrl: o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED' ? o.paymentLinkUrl || null : null,
+  paymentUrl: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED' ? o.paymentLinkUrl || null : null,
+  refundStatus: o.refund?.status || '',
+  refundAmount: o.refund?.amount || 0,
+  refundError: o.refund?.error || '',
   status: o.status,
   courierPartner: o.courierPartner,
   trackingNumber: o.trackingNumber,
@@ -73,14 +80,15 @@ export const serializeOrder = (o) => ({
   createdAt: o.createdAt,
 });
 
-export const restock = async (order) => {
-  for (const item of order.items) {
-    await Product.updateOne({ _id: item.product }, { $inc: { stockQuantity: item.quantity } });
-  }
-};
+const findByRequestKey = (userId, requestKey) => (requestKey ? Order.findOne({ user: userId, requestKey }) : null);
+
+const sendOrder = (res, order, status = 200) => res.status(status).json({ success: true, data: serializeOrder(order) });
 
 export const createOrder = asyncHandler(async (req, res) => {
   const body = req.body;
+  const repeated = await findByRequestKey(req.userId, body.requestKey);
+  if (repeated) return sendOrder(res, repeated);
+
   const settings = await getSettings();
   const phone = normalizePhone(body.phone);
   if (!phone) throw new AppError('Please enter a valid 10-digit mobile number', 400);
@@ -95,28 +103,8 @@ export const createOrder = asyncHandler(async (req, res) => {
   const products = await Product.find({ _id: { $in: [...merged.keys()] }, isActive: true });
   if (products.length !== merged.size) throw new AppError('One of the products is no longer available', 404);
 
-  const reserved = [];
-  try {
-    for (const product of products) {
-      const quantity = merged.get(product._id.toString());
-      const result = await Product.updateOne(
-        { _id: product._id, stockQuantity: { $gte: quantity } },
-        { $inc: { stockQuantity: -quantity } }
-      );
-      if (result.modifiedCount !== 1) {
-        throw new AppError(
-          product.stockQuantity > 0
-            ? `Only ${product.stockQuantity} unit(s) of "${product.name}" left in stock`
-            : `"${product.name}" is out of stock`,
-          409
-        );
-      }
-      reserved.push({ product: product._id, quantity });
-    }
-  } catch (error) {
-    await restock({ items: reserved });
-    throw error;
-  }
+  const reserved = products.map((p) => ({ product: p._id, quantity: merged.get(p._id.toString()) }));
+  await reserveStock(reserved);
 
   const itemMap = new Map();
   for (const i of body.items) {
@@ -145,6 +133,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     user: req.userId,
     items,
     channel: body.channel,
+    requestKey: body.requestKey,
     name: body.name,
     phone,
     address: body.address,
@@ -166,15 +155,16 @@ export const createOrder = asyncHandler(async (req, res) => {
   try {
     await order.save();
     if (order.paymentMethod === 'ONLINE') {
-      await attachPaymentLink('order', order, {
-        amount: order.totalAmount,
+      await startPayment('order', order, {
         customer: { name: body.name, phone, email: req.user.email },
         description: `VedRit order ${order.orderId}`,
       });
     }
   } catch (error) {
-    await restock({ items: reserved });
+    await releaseStock(reserved);
     if (!order.isNew) await Order.deleteOne({ _id: order._id });
+    const winner = error.code === 11000 ? await findByRequestKey(req.userId, body.requestKey) : null;
+    if (winner) return sendOrder(res, winner);
     throw error;
   }
 
@@ -184,7 +174,8 @@ export const createOrder = asyncHandler(async (req, res) => {
   );
   await User.updateOne({ _id: req.userId, name: { $in: [null, ''] } }, { name: body.name });
 
-  res.status(201).json({ success: true, data: serializeOrder(order) });
+  if (order.paymentMethod === 'COD') await notifyOrder(order, 'PLACED');
+  sendOrder(res, order, 201);
 });
 
 export const listMyOrders = asyncHandler(async (req, res) => {
@@ -195,7 +186,7 @@ export const listMyOrders = asyncHandler(async (req, res) => {
 export const getMyOrder = asyncHandler(async (req, res) => {
   const order = await Order.findOne({ orderId: req.params.orderId, user: req.userId });
   if (!order) throw new AppError('Order not found', 404);
-  res.json({ success: true, data: serializeOrder(await refreshFromGateway(order)) });
+  sendOrder(res, (await syncPayment('order', order)).doc);
 });
 
 export const cancelMyOrder = asyncHandler(async (req, res) => {
@@ -204,9 +195,6 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
   if (!['PLACED', 'CONFIRMED'].includes(order.status)) {
     throw new AppError('This order has already been shipped and cannot be cancelled', 400);
   }
-  order.status = 'CANCELLED';
-  order.cancelReason = req.body?.reason || 'Cancelled by customer';
-  await order.save();
-  await restock(order);
-  res.json({ success: true, data: serializeOrder(order) });
+  const { doc } = await syncPayment('order', order);
+  sendOrder(res, await cancelOrder(doc, { by: 'USER', reason: req.body?.reason || 'Cancelled by customer' }));
 });

@@ -36,7 +36,7 @@ const defaultApiBase =
     ? 'http://localhost:5001/api/v1'
     : 'https://api.vedrit.in/api/v1';
 
-import type { Automation, Growth } from './types';
+import type { Automation, EmailPage, Growth } from './types';
 
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || defaultApiBase).replace(/\/+$/, '');
 
@@ -128,6 +128,9 @@ export const adminApi = {
 
   orders: (params: ListParams) => request<Paged<Order>>('GET', `/admin/orders${qs(params)}`),
   updateOrder: (id: string, body: Partial<Order>) => request<Order>('PATCH', `/admin/orders/${id}`, body),
+  refundOrder: (id: string) => request<Order>('POST', `/admin/orders/${id}/refund`, {}),
+  emails: (params: ListParams & { reference?: string }) => request<EmailPage>('GET', `/admin/emails${qs(params)}`),
+  resendEmail: (id: string) => request<{ queued: boolean }>('POST', `/admin/emails/${id}/resend`, {}),
 
   kundli: (params: ListParams) => request<Paged<KundliRequest>>('GET', `/admin/kundli${qs(params)}`),
   updateKundli: (id: string, body: Partial<KundliRequest>) => request<KundliRequest>('PATCH', `/admin/kundli/${id}`, body),

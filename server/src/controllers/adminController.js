@@ -23,10 +23,13 @@ import { isSmsEnabled, smsBalance, smsProviderName } from '../services/smsServic
 import { isResendConfigured } from '../config/env.js';
 import { blockTimeRange, getAvailableSlots, releaseSlot, reserveSlot, restoreSlot, unblockGroup } from '../services/slotService.js';
 import { serializeBooking } from './bookingController.js';
-import { restock, serializeOrder } from './orderController.js';
+import { serializeOrder } from './orderController.js';
 import { serializeKundli } from './kundliController.js';
 import { unreadThreadCount } from './panditChatController.js';
 import { sendPush } from '../services/pushService.js';
+import { cancelBooking, cancelOrder } from '../services/cancellationService.js';
+import { requestRefund, syncPayment } from '../services/paymentService.js';
+import { notifyOrder } from '../services/notificationService.js';
 import { escapeRegex, sanitizeSlug } from '../utils/ids.js';
 import { DATE_REGEX, TIME_REGEX, nowInIst } from '../utils/time.js';
 import {
@@ -233,7 +236,7 @@ const findBooking = async (id) => {
 };
 
 export const updateBooking = asyncHandler(async (req, res) => {
-  const booking = await findBooking(req.params.id);
+  let booking = await findBooking(req.params.id);
   const { status, ...rest } = req.body;
   const wasActive = ['PENDING', 'CONFIRMED'].includes(booking.status);
   const previousStatus = booking.status;
@@ -242,10 +245,11 @@ export const updateBooking = asyncHandler(async (req, res) => {
 
   if (status && status !== booking.status) {
     const willBeActive = ['PENDING', 'CONFIRMED'].includes(status);
-    if (wasActive && !willBeActive && status === 'CANCELLED') {
-      await releaseSlot(booking._id);
-      booking.cancelledBy = 'ADMIN';
-      booking.cancelReason = rest.cancelReason || booking.cancelReason || 'Cancelled by Pandit Ji';
+    if (wasActive && status === 'CANCELLED') {
+      const { doc } = await syncPayment('booking', booking);
+      booking = await cancelBooking(doc, { by: 'ADMIN', reason: rest.cancelReason || booking.cancelReason || 'Cancelled by Pandit Ji' });
+      delete rest.cancelReason;
+      delete rest.paymentStatus;
     }
     if (!wasActive && willBeActive) {
       await reserveSlot({ date: booking.date, startTime: booking.startTime, durationMinutes: booking.durationMinutes, bookingId: booking._id });
@@ -317,34 +321,54 @@ export const UpdateOrderSchema = z.object({
   cancelReason: z.string().trim().max(300).optional(),
 });
 
-export const updateOrder = asyncHandler(async (req, res) => {
-  requireObjectId(req.params.id, 'Order');
-  const order = await Order.findById(req.params.id);
+const NEEDS_PAYMENT = ['CONFIRMED', 'SHIPPED', 'DELIVERED'];
+
+const findOrder = async (id) => {
+  requireObjectId(id, 'Order');
+  const order = await Order.findById(id);
   if (!order) throw new AppError('Order not found', 404);
-  const { status, ...rest } = req.body;
+  return order;
+};
+
+export const updateOrder = asyncHandler(async (req, res) => {
+  let order = await findOrder(req.params.id);
+  const { status, cancelReason, paymentStatus, ...details } = req.body;
   const previousStatus = order.status;
-  if (status && status !== order.status) {
-    if (order.status === 'CANCELLED') throw new AppError('Cancelled orders cannot be reopened', 400);
-    if (status === 'CANCELLED') {
-      await restock(order);
-      order.cancelReason = rest.cancelReason || 'Cancelled by store';
+  const statusChanged = Boolean(status) && status !== previousStatus;
+
+  if (statusChanged && previousStatus === 'CANCELLED') throw new AppError('Cancelled orders cannot be reopened', 400);
+
+  if (statusChanged && status === 'CANCELLED') {
+    const { doc } = await syncPayment('order', order);
+    order = await cancelOrder(doc, { by: 'ADMIN', reason: cancelReason || 'Cancelled by store', allowed: ['PLACED', 'CONFIRMED', 'SHIPPED'] });
+  } else {
+    if (statusChanged && NEEDS_PAYMENT.includes(status) && order.paymentMethod === 'ONLINE') {
+      order = (await syncPayment('order', order)).doc;
+      if (order.paymentStatus !== 'PAID' && paymentStatus !== 'PAID') throw new AppError('Payment has not been received for this order', 409);
     }
-    order.status = status;
+    if (statusChanged) order.status = status;
+    if (paymentStatus) order.paymentStatus = paymentStatus;
   }
-  for (const [key, value] of Object.entries(rest)) {
+
+  for (const [key, value] of Object.entries(details)) {
     if (value !== undefined) order[key] = value;
   }
-  if (rest.paymentStatus === 'PAID' && !order.paidAt) order.paidAt = new Date();
-  if (order.status === 'DELIVERED' && order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING') {
-    order.paymentStatus = 'PAID';
-    order.paidAt = new Date();
-  }
+  if (paymentStatus === 'REFUNDED') order.paymentStatus = 'REFUNDED';
+  if (order.status === 'DELIVERED' && order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING') order.paymentStatus = 'PAID';
+  if (order.paymentStatus === 'PAID' && !order.paidAt) order.paidAt = new Date();
   await order.save();
-  if (order.status !== previousStatus) {
-    const title = { CONFIRMED: 'Your order is confirmed', SHIPPED: 'Your order is on the way', DELIVERED: 'Your order was delivered', CANCELLED: 'Your order was cancelled' }[order.status];
-    if (title) sendPush(order.user, { title, body: `Order #${order.orderId}`, data: { type: 'order' } });
-  }
+
+  if (statusChanged && order.status !== 'CANCELLED' && order.status !== 'PLACED') await notifyOrder(order, order.status);
   res.json({ success: true, data: serializeOrder(order) });
+});
+
+export const refundOrder = asyncHandler(async (req, res) => {
+  const order = await findOrder(req.params.id);
+  if (order.status !== 'CANCELLED') throw new AppError('Cancel the order before refunding it', 400);
+  if (order.paymentStatus !== 'PAID' || !order.razorpayPaymentId) throw new AppError('There is no online payment to refund', 400);
+  const updated = await requestRefund('order', order, order.cancelReason || 'Cancelled by store');
+  if (updated.refund?.status === 'FAILED') throw new AppError(`Refund failed: ${updated.refund.error}`, 502);
+  res.json({ success: true, data: serializeOrder(updated) });
 });
 
 export const listKundli = asyncHandler(async (req, res) => {

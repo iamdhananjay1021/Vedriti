@@ -4,10 +4,15 @@ import { SamuhikPuja } from '../models/SamuhikPuja.js';
 import { SamuhikBooking } from '../models/SamuhikBooking.js';
 import { User } from '../models/User.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
-import { generateReference } from '../utils/ids.js';
+import { generateReference, normalizePhone } from '../utils/ids.js';
+import { startPayment, syncPayment } from '../services/paymentService.js';
+import { freeSeat, takeSeat } from '../services/samuhikSeats.js';
+import { getSettings } from '../models/Settings.js';
 
 export const EnrollSchema = z.object({
   tierId: z.string().trim().min(1),
+  devoteeName: z.string().trim().max(80).optional(),
+  phone: z.string().trim().max(16).optional(),
   sankalpWish: z.string().trim().max(300).optional().default(''),
   gotra: z.string().trim().max(60).optional(),
   rashi: z.string().trim().max(40).optional(),
@@ -64,6 +69,54 @@ export const getPublicSamuhikPuja = asyncHandler(async (req, res) => {
   res.json({ success: true, data: puja });
 });
 
+const payLink = async (booking, user) => {
+  const link = await startPayment('samuhik', booking, {
+    customer: { name: booking.devoteeName, phone: booking.phone, email: user.email },
+    description: `VedRit sankalp ${booking.bookingId}`,
+  });
+  return link.url;
+};
+
+const resumeEnrollment = async (existing, user) => {
+  const { doc } = await syncPayment('samuhik', existing);
+  if (doc.status !== 'PENDING') throw new AppError('You have already enrolled your Sankalp in this Mahapuja!', 409);
+  return { booking: doc, paymentUrl: await payLink(doc, user) };
+};
+
+const createEnrollment = async ({ puja, tier, user, input }) => {
+  const online = input.paymentMethod === 'ONLINE';
+  if (!online && !(await getSettings()).allowPayLater) throw new AppError('Pay later is not available right now', 400);
+  const phone = normalizePhone(input.phone || user.phone);
+  if (!phone) throw new AppError('Please enter a valid 10-digit mobile number', 400);
+  if (!(await takeSeat(puja._id))) throw new AppError('All seats for this Mahapuja are booked', 409);
+
+  let booking;
+  try {
+    booking = await SamuhikBooking.create({
+      bookingId: generateReference('SP'),
+      samuhikPujaId: puja._id,
+      userId: user._id,
+      devoteeName: input.devoteeName || user.name || 'Yajman Devotee',
+      phone,
+      gotra: input.gotra || user.gotra || 'Kashyap (शिव गोत्र)',
+      rashi: input.rashi || user.rashi || '',
+      familyMembers: input.familyMembers || [],
+      sankalpWish: input.sankalpWish || 'सुख, शांति, आरोग्य एवं समस्त मनोकामना पूर्ति हेतु',
+      tierId: tier.id,
+      tierName: tier.name,
+      amount: tier.dakshina,
+      paymentMethod: input.paymentMethod,
+      paymentStatus: online ? 'PENDING' : 'PAY_LATER',
+      status: online ? 'PENDING' : 'CONFIRMED',
+    });
+    return { booking, paymentUrl: online ? await payLink(booking, user) : null };
+  } catch (error) {
+    if (booking) await SamuhikBooking.deleteOne({ _id: booking._id });
+    await freeSeat(puja._id);
+    throw error;
+  }
+};
+
 export const enrollInSamuhikPuja = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const user = await User.findById(req.userId);
@@ -78,46 +131,19 @@ export const enrollInSamuhikPuja = asyncHandler(async (req, res) => {
   const tier = puja.tiers.find((t) => t.id === req.body.tierId);
   if (!tier) throw new AppError('Invalid dakshina tier selected', 400);
 
-  // Check if devotee has already enrolled
   const existing = await SamuhikBooking.findOne({ samuhikPujaId: puja._id, userId: user._id, status: { $ne: 'CANCELLED' } });
-  if (existing) {
-    throw new AppError('You have already enrolled your Sankalp in this Mahapuja!', 400);
-  }
+  const { booking, paymentUrl } = existing
+    ? await resumeEnrollment(existing, user)
+    : await createEnrollment({ puja, tier, user, input: req.body });
 
-  const bookingId = generateReference('SP');
-  const devoteeGotra = req.body.gotra || user.gotra || 'Kashyap (शिव गोत्र)';
-  const devoteeRashi = req.body.rashi || user.rashi || '';
-
-  const booking = await SamuhikBooking.create({
-    bookingId,
-    samuhikPujaId: puja._id,
-    userId: user._id,
-    devoteeName: user.name || 'Yajman Devotee',
-    phone: user.phone || '',
-    gotra: devoteeGotra,
-    rashi: devoteeRashi,
-    familyMembers: req.body.familyMembers || [],
-    sankalpWish: req.body.sankalpWish || 'सुख, शांति, आरोग्य एवं समस्त मनोकामना पूर्ति हेतु',
-    tierId: tier.id,
-    tierName: tier.name,
-    amount: tier.dakshina,
-    paymentMethod: req.body.paymentMethod || 'ONLINE',
-    paymentStatus: req.body.paymentMethod === 'ONLINE' ? 'PAID' : 'PENDING',
-    status: 'CONFIRMED',
-  });
-
-  // Increment enrolled count
-  puja.enrolledCount = (puja.enrolledCount || 0) + 1;
-  await puja.save();
-
-  res.status(201).json({
+  res.status(existing ? 200 : 201).json({
     success: true,
     data: {
       booking,
+      paymentUrl,
       pujaTitle: puja.title,
       templeVenue: puja.templeVenue,
       eventDate: puja.eventDate,
-      message: `जय श्री राम! आपका ${puja.title} में ${tier.name} (₹${tier.dakshina}) का संकल्प सफलतापूर्वक दर्ज हो गया है।`,
     },
   });
 });

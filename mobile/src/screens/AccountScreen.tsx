@@ -249,7 +249,11 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     const date = formatDay(b.date);
     const ModeIcon = b.mode === 'AT_HOME' ? House : b.mode === 'AUDIO_CALL' ? Phone : b.mode === 'ONLINE' || b.mode === 'VIDEO_CALL' ? Video : MapPin;
     const paid = b.paymentStatus === 'PAID';
-    const payment = paid
+    const payment = b.paymentStatus === 'REFUNDED'
+      ? hi ? 'पैसा वापस हो गया' : 'Refunded'
+      : b.refundStatus
+      ? hi ? 'पैसा वापस हो रहा है' : 'Refund in progress'
+      : paid
       ? hi ? 'भुगतान हो गया' : 'Paid'
       : b.paymentMethod === 'ONLINE'
       ? hi ? 'भुगतान बाकी' : 'Payment pending'
@@ -381,7 +385,11 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     const look = ORDER_LOOK[o.status];
     const reached = ORDER_STAGES.findIndex((stage) => stage.status === o.status);
     const paid = o.paymentStatus === 'PAID';
-    const payment = paid
+    const payment = o.paymentStatus === 'REFUNDED'
+      ? hi ? 'पैसा वापस हो गया' : 'Refunded'
+      : o.refundStatus
+      ? hi ? 'पैसा वापस हो रहा है' : 'Refund in progress'
+      : paid
       ? hi ? 'भुगतान हो गया' : 'Paid'
       : o.paymentMethod === 'COD'
       ? hi ? 'डिलीवरी पर भुगतान' : 'Cash on delivery'

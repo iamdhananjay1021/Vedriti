@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { PAYMENT_STATUS } from '../config/constants.js';
+import { paymentFields } from './paymentFields.js';
 
 const { Schema } = mongoose;
 
@@ -25,12 +27,12 @@ const SamuhikBookingSchema = new Schema(
     tierName: { type: String, required: true },
     amount: { type: Number, required: true },
     paymentMethod: { type: String, enum: ['ONLINE', 'PAY_LATER'], default: 'ONLINE' },
-    paymentStatus: { type: String, enum: ['PENDING', 'PAID', 'FAILED'], default: 'PAID', index: true },
-    razorpayOrderId: { type: String, default: '' },
-    razorpayPaymentId: { type: String, default: '' },
+    paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'PENDING', index: true },
+    ...paymentFields,
+    cancelledBy: { type: String, enum: ['', 'USER', 'ADMIN', 'SYSTEM'], default: '' },
     status: {
       type: String,
-      enum: ['CONFIRMED', 'COMPLETED', 'CANCELLED'],
+      enum: ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'],
       default: 'CONFIRMED',
       index: true,
     },

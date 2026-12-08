@@ -49,6 +49,7 @@ export const config = {
   twoFactorOtpTemplate: read('TWOFACTOR_OTP_TEMPLATE'),
   twoFactorSenderId: read('TWOFACTOR_SENDER_ID'),
   resendApiKey: read('RESEND_API_KEY'),
+  resendWebhookSecret: read('RESEND_WEBHOOK_SECRET'),
   emailFrom: read('EMAIL_FROM') || 'VedRit <no-reply@vedrit.in>',
   googleClientId: read('GOOGLE_CLIENT_ID'),
   geminiApiKey: read('GEMINI_API_KEY') || read('GOOGLE_API_KEY'),

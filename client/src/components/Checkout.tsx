@@ -131,6 +131,7 @@ function AddressForm({ shop }: { shop: ReturnType<typeof useShop> }) {
   const [method, setMethod] = useState<"ONLINE" | "COD" | "">("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requestKey] = useState(() => `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     request<User>("GET", "/auth/me")
@@ -143,11 +144,13 @@ function AddressForm({ shop }: { shop: ReturnType<typeof useShop> }) {
 
   if (!form) return <p className="text-body">{error || "Loading…"}</p>;
 
+  const online = Boolean(shop.settings?.onlinePayment);
   const options = [
-    ...(shop.settings?.onlinePayment ? [{ id: "ONLINE" as const, label: "Pay online" }] : []),
-    ...(shop.settings?.allowCod ? [{ id: "COD" as const, label: "Cash on delivery" }] : []),
+    { id: "ONLINE" as const, label: online ? "Pay online" : "Pay online • Coming soon", disabled: !online },
+    ...(shop.settings?.allowCod ? [{ id: "COD" as const, label: "Cash on delivery", disabled: false }] : []),
   ];
-  const selected = method || options[0]?.id;
+  const available = options.filter((o) => !o.disabled);
+  const selected = available.find((o) => o.id === method)?.id ?? available[0]?.id;
   const astro = shop.items.some((i) => ASTRO.includes(i.product.category));
 
   const place = async (event: React.FormEvent) => {
@@ -161,6 +164,7 @@ function AddressForm({ shop }: { shop: ReturnType<typeof useShop> }) {
         items: shop.items.map((i) => ({ productId: i.id, quantity: i.quantity })),
         paymentMethod: selected,
         channel: "web",
+        requestKey,
         ...(astro ? { sankalpName: sankalp.name, sankalpGotra: sankalp.gotra, sankalpRashi: sankalp.rashi } : {}),
       });
       clearCart();
@@ -207,12 +211,12 @@ function AddressForm({ shop }: { shop: ReturnType<typeof useShop> }) {
       <section className="space-y-2 rounded-3xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="text-lg font-extrabold text-heading">Payment</h2>
         {options.map((o) => (
-          <label key={o.id} className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold text-heading ${selected === o.id ? "border-saffron bg-soft" : "border-line"}`}>
-            <input type="radio" name="payment" checked={selected === o.id} onChange={() => setMethod(o.id)} className="accent-[#D9480F]" />
+          <label key={o.id} className={`flex  items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold text-heading ${selected === o.id ? "border-saffron bg-soft" : "border-line"} ${o.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
+            <input type="radio" name="payment" disabled={o.disabled} checked={selected === o.id} onChange={() => setMethod(o.id)} className="accent-[#D9480F]" />
             {o.label}
           </label>
         ))}
-        {options.length ? null : <p className="text-sm text-body">Online ordering is paused. Please order on WhatsApp.</p>}
+        {available.length ? null : <p className="text-sm text-body">Online ordering is paused. Please order on WhatsApp.</p>}
       </section>
 
       {error ? <p role="alert" className="text-sm font-semibold text-[#DC2626]">{error}</p> : null}

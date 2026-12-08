@@ -34,7 +34,7 @@ export const createApp = () => {
     express.json({
       limit: '1mb',
       verify: (req, res, buf) => {
-        if (req.originalUrl.includes('/payments/webhook')) req.rawBody = buf.toString('utf8');
+        if (req.originalUrl.includes('/webhook')) req.rawBody = buf.toString('utf8');
       },
     })
   );

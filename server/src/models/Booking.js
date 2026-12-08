@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { paymentFields } from './paymentFields.js';
 import {
   BOOKING_STATUS,
   PAYMENT_STATUS,
@@ -35,11 +36,7 @@ const BookingSchema = new Schema(
     amount: { type: Number, required: true, min: 0 },
     paymentMethod: { type: String, enum: ['ONLINE', 'PAY_LATER'], required: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'PENDING', index: true },
-    paymentLinkId: { type: String },
-    paymentLinkUrl: { type: String },
-    paymentExpiresAt: { type: Date, index: true },
-    razorpayPaymentId: { type: String },
-    paidAt: { type: Date },
+    ...paymentFields,
     status: { type: String, enum: BOOKING_STATUS, default: 'PENDING', index: true },
     meetingLink: { type: String, trim: true, default: '' },
     panditNote: { type: String, trim: true, default: '' },

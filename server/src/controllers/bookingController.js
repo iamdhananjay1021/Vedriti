@@ -5,7 +5,8 @@ import { Puja } from '../models/Puja.js';
 import { getSettings } from '../models/Settings.js';
 import { AppError, asyncHandler } from '../middlewares/errorHandler.js';
 import { reserveSlot, releaseSlot } from '../services/slotService.js';
-import { attachPaymentLink, refreshFromGateway } from '../services/paymentService.js';
+import { startPayment, syncPayment } from '../services/paymentService.js';
+import { cancelBooking } from '../services/cancellationService.js';
 import { generateReference, normalizePhone } from '../utils/ids.js';
 import { DATE_REGEX, TIME_REGEX, istDateTimeToEpoch } from '../utils/time.js';
 import { CONSULTATION_MODES, ID_PREFIX, PUJA_MODES } from '../config/constants.js';
@@ -68,6 +69,7 @@ export const serializeBooking = (b) => ({
   amount: b.amount,
   paymentMethod: b.paymentMethod,
   paymentStatus: b.paymentStatus,
+  refundStatus: b.refund?.status || '',
   paymentUrl: b.paymentStatus !== 'PAID' && b.status !== 'CANCELLED' ? b.paymentLinkUrl || null : null,
   status: b.status,
   meetingLink: b.status === 'CONFIRMED' ? b.meetingLink : '',
@@ -161,8 +163,7 @@ export const createBooking = asyncHandler(async (req, res) => {
   try {
     await booking.save();
     if (booking.paymentMethod === 'ONLINE' && booking.paymentStatus === 'PENDING') {
-      await attachPaymentLink('booking', booking, {
-        amount,
+      await startPayment('booking', booking, {
         customer: { name: body.devoteeName, phone, email: req.user.email },
         description: `${title} - ${body.date} ${body.startTime}`,
       });
@@ -185,12 +186,12 @@ export const listMyBookings = asyncHandler(async (req, res) => {
 });
 
 export const getMyBooking = asyncHandler(async (req, res) => {
-  const booking = await refreshFromGateway(await findOwnBooking(req));
+  const { doc: booking } = await syncPayment('booking', await findOwnBooking(req));
   res.json({ success: true, data: serializeBooking(booking) });
 });
 
 export const cancelMyBooking = asyncHandler(async (req, res) => {
-  const booking = await findOwnBooking(req);
+  const { doc: booking } = await syncPayment('booking', await findOwnBooking(req));
   if (!['PENDING', 'CONFIRMED'].includes(booking.status)) {
     throw new AppError('This booking can no longer be cancelled', 400);
   }
@@ -199,10 +200,6 @@ export const cancelMyBooking = asyncHandler(async (req, res) => {
   if (booking.paymentStatus === 'PAID' && hoursLeft < settings.userCancelHours) {
     throw new AppError(`Paid bookings can be cancelled only ${settings.userCancelHours} hours before the start time. Please contact Pandit Ji.`, 400);
   }
-  booking.status = 'CANCELLED';
-  booking.cancelledBy = 'USER';
-  booking.cancelReason = req.body.reason || 'Cancelled by devotee';
-  await booking.save();
-  await releaseSlot(booking._id);
-  res.json({ success: true, data: serializeBooking(booking) });
+  const cancelled = await cancelBooking(booking, { by: 'USER', reason: req.body.reason || 'Cancelled by devotee' });
+  res.json({ success: true, data: serializeBooking(cancelled) });
 });

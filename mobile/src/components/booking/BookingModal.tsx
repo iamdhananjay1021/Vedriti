@@ -303,14 +303,15 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
   const packageName = packages.find((p) => p.type === packageType)?.pkg.name || '';
   const modeHint = mode === 'IN_PERSON' && settings?.templeAddress ? settings.templeAddress : mode && !hi ? MODE_HINTS[mode] : '';
 
-  const choice = (key: string, selected: boolean, onPress: () => void, Icon: typeof Home, label: string) => (
+  const choice = (key: string, selected: boolean, onPress: () => void, Icon: typeof Home, label: string, disabled = false) => (
     <TouchableOpacity
       key={key}
       onPress={onPress}
+      disabled={disabled}
       activeOpacity={0.88}
-      style={[styles.tile, selected && styles.optionActive]}
+      style={[styles.tile, selected && styles.optionActive, disabled && styles.tileDisabled]}
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
     >
       <View style={[styles.tileIcon, selected && styles.tileIconActive]}>
         <Icon size={24} color={selected ? '#FFFFFF' : '#E8590C'} />
@@ -543,7 +544,7 @@ export const BookingModal: React.FC<Props> = ({ request, onClose, onViewBookings
         <View style={styles.card}>
           <Text style={[styles.cardTitle, styles.gapBelow]}>{hi ? 'भुगतान का तरीका' : 'Payment method'}</Text>
           <View style={styles.tileGrid}>
-            {online ? choice('ONLINE', paymentMethod === 'ONLINE', () => setPaymentMethod('ONLINE'), CreditCard, hi ? 'अभी ऑनलाइन' : 'Pay online now') : null}
+            {choice('ONLINE', paymentMethod === 'ONLINE', () => setPaymentMethod('ONLINE'), CreditCard, online ? (hi ? 'अभी ऑनलाइन' : 'Pay online now') : hi ? 'ऑनलाइन • जल्द' : 'Online • Coming soon', !online)}
             {settings?.allowPayLater
               ? choice('PAY_LATER', paymentMethod === 'PAY_LATER', () => setPaymentMethod('PAY_LATER'), Banknote, hi ? 'पुष्टि के बाद' : 'Pay after confirmation')
               : null}
@@ -700,6 +701,7 @@ const styles = StyleSheet.create({
   optionTitle: { fontSize: 15, fontWeight: '700', color: C.heading },
   price: { fontSize: 17, fontWeight: '800', color: C.heading },
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tileDisabled: { opacity: 0.5 },
   tile: { flexGrow: 1, flexBasis: '30%', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 2, borderColor: '#F1E6D8', paddingVertical: 16, paddingHorizontal: 8 },
   tileIcon: { width: 50, height: 50, borderRadius: 18, backgroundColor: '#FFEBDD', alignItems: 'center', justifyContent: 'center' },
   tileIconActive: { backgroundColor: '#FF7A45' },
