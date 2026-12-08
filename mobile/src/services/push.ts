@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
 import { api } from './api';
+import { openTarget } from './attribution';
 
 type Notifications = typeof import('expo-notifications');
 
@@ -62,7 +63,13 @@ export const onPushOpened = (handler: (type: PushType) => void) => {
   const Notify = load();
   if (!Notify) return () => undefined;
   const open = (response: import('expo-notifications').NotificationResponse | null) => {
-    const type = typeOf(response?.notification.request.content.data);
+    const data = response?.notification.request.content.data as { type?: string; itemType?: string; slug?: string; followUpId?: string } | undefined;
+    if (data?.type === 'item' && data.slug && (data.itemType === 'product' || data.itemType === 'puja')) {
+      Notify.clearLastNotificationResponse();
+      openTarget({ itemType: data.itemType, slug: data.slug, followUpId: data.followUpId });
+      return;
+    }
+    const type = typeOf(data);
     if (type) {
       Notify.clearLastNotificationResponse();
       handler(type);

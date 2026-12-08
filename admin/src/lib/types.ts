@@ -653,3 +653,36 @@ export interface AuthStatus {
   email: { enabled: boolean; from: string };
   sms: { enabled: boolean; provider: string; balance: { credits?: number; error?: string } | null };
 }
+
+export interface AutomationStep {
+  delayMinutes: number;
+  channels: ('push' | 'email' | 'whatsapp')[];
+  title: string;
+  message: string;
+}
+
+export interface Automation {
+  enabled: boolean;
+  cooldownDays: number;
+  quietFromHour: number;
+  quietToHour: number;
+  steps: AutomationStep[];
+  providers: { push: boolean; email: boolean; whatsapp: boolean };
+}
+
+export interface Growth {
+  days: number;
+  totals: { people: number; productViews: number; pujaViews: number; openApp: number; playClicks: number; whatsappClicks: number; addToCart: number };
+  sources: { source: string; people: number; interested: number; signedIn: number }[];
+  items: { type: string; slug: string; name: string; people: number; views: number; addToCart: number; openApp: number; whatsapp: number; bought: number; left: number }[];
+  activity: { id: string; at: string; type: string; item: string; platform: string; source: string; user: { name: string; contact: string } | null }[];
+  followUps: {
+    id: string;
+    user: { name: string; contact: string } | null;
+    item: string;
+    status: string;
+    nextAt: string | null;
+    clickedAt: string | null;
+    sent: { channel: string; status: string; note: string; at: string }[];
+  }[];
+}

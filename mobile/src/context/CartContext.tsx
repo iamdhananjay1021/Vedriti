@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { trackItem } from '../services/attribution';
 import type { PujaKit } from '../data/mockData';
 
 export const MAX_QTY_PER_ITEM = 20;
@@ -39,6 +40,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return [...prev, { kit, quantity: Math.min(limit, quantity) }];
       });
+      if (kit.slug) trackItem('add_to_cart', 'product', kit.slug);
       return true;
     },
     [lines]

@@ -3,6 +3,7 @@ import { LegalPage } from "../../components/LegalPage";
 import { getSettings } from "../../lib/api";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy-policy" },
   title: "Privacy Policy",
   description: "How the VedRit app collects, uses and protects your information.",
 };
@@ -10,11 +11,27 @@ export const metadata: Metadata = {
 export default async function PrivacyPolicyPage() {
   const { supportEmail: email } = await getSettings();
   return (
-    <LegalPage title="Privacy Policy" updated="15 November 2026">
+    <LegalPage title="Privacy Policy" updated="8 December 2026">
       <p>
         This policy explains how VedRit (&quot;we&quot;, &quot;us&quot;), operator of the VedRit mobile app and vedrit.in, collects, uses and protects your
         information when you book pujas, request kundli consultations, buy spiritual products or use our Vedic AI assistant.
       </p>
+
+      <h2>Usage, links and reminders</h2>
+      <ul>
+        <li>
+          <strong>Activity:</strong> which pages, pujas and products you view or add to your cart on vedrit.in and in the app, and where you came from (for
+          example a search engine, a social app or a message we sent). A random identifier stored in your browser links these visits. Activity records are
+          deleted after 180 days.
+        </li>
+        <li>
+          <strong>Linking to your account:</strong> if you open the app from the website, that browser activity is linked to your account.
+        </li>
+        <li>
+          <strong>Reminders:</strong> we may send you a limited number of reminders about items you viewed, by app notification or email. WhatsApp reminders
+          are sent only if you switch them on. You can switch reminders off in the app under Account, or use the unsubscribe link in any email.
+        </li>
+      </ul>
 
       <h2>Information we collect</h2>
       <ul>

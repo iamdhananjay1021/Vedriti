@@ -3,6 +3,7 @@ import { LegalPage } from "../../components/LegalPage";
 import { getSettings } from "../../lib/api";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "Terms of Service",
   description: "The terms that apply when you use the VedRit app and website.",
 };

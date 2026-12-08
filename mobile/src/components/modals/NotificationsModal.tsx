@@ -1,4 +1,5 @@
 import React from 'react';
+import { handleUrl } from '../../services/attribution';
 import { ActivityIndicator, FlatList, Linking, Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../ui/Typography';
 import { Bell, CalendarClock, Gift, Megaphone, PartyPopper, ShieldAlert, X } from 'lucide-react-native';
@@ -95,7 +96,10 @@ export const NotificationsModal: React.FC<Props> = ({ visible, items, loading, f
                   <View style={styles.rowBottom}>
                     <Text style={styles.time}>{when(item.createdAt)}</Text>
                     {item.ctaLabel && /^https?:\/\//i.test(item.ctaUrl) ? (
-                      <TouchableOpacity onPress={() => openLink(item.ctaUrl)} accessibilityRole="link">
+                      <TouchableOpacity onPress={() => {
+                        if (handleUrl(item.ctaUrl)) onClose();
+                        else openLink(item.ctaUrl);
+                      }} accessibilityRole="link">
                         <Text style={styles.cta}>{item.ctaLabel}</Text>
                       </TouchableOpacity>
                     ) : null}

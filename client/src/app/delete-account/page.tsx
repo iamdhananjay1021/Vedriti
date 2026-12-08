@@ -3,6 +3,7 @@ import { LegalPage } from "../../components/LegalPage";
 import { getSettings } from "../../lib/api";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/delete-account" },
   title: "Delete Your Account",
   description: "How to request deletion of your VedRit account and associated data.",
 };

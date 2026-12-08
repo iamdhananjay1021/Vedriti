@@ -1,4 +1,4 @@
-const API = (process.env.NEXT_PUBLIC_API_URL || "https://api.vedrit.in/api/v1").replace(/\/+$/, "");
+export const API = (process.env.NEXT_PUBLIC_API_URL || "https://api.vedrit.in/api/v1").replace(/\/+$/, "");
 
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=in.vedrit.app";
 export const SITE_URL = "https://vedrit.in";
@@ -38,6 +38,8 @@ export interface Product {
   originalPrice?: number;
   imageUrl?: string;
   inStock?: boolean;
+  description?: string;
+  itemsIncluded?: (string | { name: string; quantity?: string })[];
 }
 
 export interface Settings {

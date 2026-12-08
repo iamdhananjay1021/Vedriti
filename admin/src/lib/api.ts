@@ -36,6 +36,8 @@ const defaultApiBase =
     ? 'http://localhost:5001/api/v1'
     : 'https://api.vedrit.in/api/v1';
 
+import type { Automation, Growth } from './types';
+
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || defaultApiBase).replace(/\/+$/, '');
 
 const TOKEN_KEY = 'vedrit.admin.token';
@@ -114,6 +116,9 @@ export const adminApi = {
   login: (email: string, password: string) => request<{ token: string; email: string }>('POST', '/admin/login', { email, password }),
   me: () => request<{ email: string }>('GET', '/admin/me'),
   stats: () => request<Stats>('GET', '/admin/stats'),
+  growth: (days: number) => request<Growth>('GET', `/admin/growth?days=${days}`),
+  automation: () => request<Automation>('GET', '/admin/growth/automation'),
+  saveAutomation: ({ providers, ...body }: Automation) => request<Automation>('PUT', '/admin/growth/automation', body),
   panchang: () => request<PanchangData>('GET', '/panchang/today'),
 
   bookings: (params: ListParams) => request<Paged<Booking>>('GET', `/admin/bookings${qs(params)}`),

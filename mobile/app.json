@@ -14,6 +14,17 @@
     },
     "android": {
       "package": "in.vedrit.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "vedrit.in", "pathPrefix": "/store/" },
+            { "scheme": "https", "host": "vedrit.in", "pathPrefix": "/pujas/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#C65D24",
         "foregroundImage": "./assets/android-icon-foreground.png",

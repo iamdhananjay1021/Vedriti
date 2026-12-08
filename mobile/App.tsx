@@ -31,6 +31,7 @@ import { LanguageProvider } from './src/context/LanguageContext';
 import { InboxProvider } from './src/context/InboxContext';
 import { PanditChatProvider, usePanditChat } from './src/context/PanditChatContext';
 import { onPushOpened, registerPush } from './src/services/push';
+import { ItemTarget, onTarget, setSignedIn, startLinks, trackItem } from './src/services/attribution';
 import { BookingModal, BookingRequest } from './src/components/booking/BookingModal';
 import { CartModal } from './src/components/store/CartModal';
 import { SupportModal } from './src/components/modals/SupportModal';
@@ -54,6 +55,10 @@ function MainApp() {
   const [supportVisible, setSupportVisible] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [accountSection, setAccountSection] = useState<AccountSection | null>(null);
+
+  const [target, setTarget] = useState<ItemTarget | null>(null);
+  const [storeSlug, setStoreSlug] = useState<string | null>(null);
+  const clearStoreSlug = useCallback(() => setStoreSlug(null), []);
 
   const { openChat } = usePanditChat();
   const visited = useRef(new Set<TabId>()).current;
@@ -79,7 +84,31 @@ function MainApp() {
 
   useEffect(() => {
     registerPush();
+    setSignedIn(true);
+    const stop = onTarget(setTarget);
+    return () => {
+      stop();
+      setSignedIn(false);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!target) return;
+    const isPuja = target.itemType === 'puja';
+    if (!(isPuja ? pujas : kits).length) return;
+    setBookingRequest(null);
+    setCartVisible(false);
+    handleTabChange(isPuja ? 'pujas' : 'store');
+    if (isPuja) setActivePujaDetail(pujas.find((p) => p.slug === target.slug) ?? null);
+    else setStoreSlug(target.slug);
+    if (target.followUpId) trackItem('link_open', target.itemType, target.slug, target.followUpId);
+    setTarget(null);
+  }, [target, pujas, kits, handleTabChange]);
+
+  const viewedPuja = activePujaDetail?.slug;
+  useEffect(() => {
+    if (viewedPuja) trackItem('puja_view', 'puja', viewedPuja);
+  }, [viewedPuja]);
 
   useEffect(
     () =>
@@ -137,7 +166,7 @@ function MainApp() {
           />
         )}
         {keep('pujas', <PujasScreen onSelectPuja={setActivePujaDetail} onNotificationPress={showBookings} />)}
-        {keep('store', <StoreScreen onOpenCart={() => setCartVisible(true)} onNotificationPress={showBookings} />)}
+        {keep('store', <StoreScreen onOpenCart={() => setCartVisible(true)} onNotificationPress={showBookings} openSlug={storeSlug} onOpened={clearStoreSlug} />)}
 
         {activePujaDetail ? (
           <PujaDetailScreen
@@ -243,6 +272,10 @@ function Root() {
     setSkipped(true);
     if (skipKey) SecureStore.setItemAsync(skipKey, '1').catch(() => undefined);
   };
+
+  useEffect(() => {
+    startLinks();
+  }, []);
 
   useEffect(() => {
     ExpoSplashScreen.hideAsync().catch(() => {});

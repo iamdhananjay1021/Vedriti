@@ -22,6 +22,7 @@ import {
   Smartphone,
   Sun,
   Ticket,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import { useTheme } from '../context/ThemeContext';
 
 export type AdminTab =
   | 'dashboard'
+  | 'growth'
   | 'livechat'
   | 'home'
   | 'bookings'
@@ -50,6 +52,7 @@ export type AdminLanguage = 'en' | 'hi';
 export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
   en: {
     dashboard: 'Dashboard',
+    growth: 'Growth & Tracking',
     livechat: 'Live Chat',
     home: 'Home Screen',
     bookings: 'Bookings',
@@ -68,6 +71,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
   },
   hi: {
     dashboard: 'डैशबोर्ड (Dashboard)',
+    growth: 'ग्रोथ व ट्रैकिंग',
     livechat: 'लाइव चैट (Live Chat)',
     home: 'होम स्क्रीन (Home)',
     bookings: 'पूजा बुकिंग्स (Bookings)',
@@ -88,6 +92,7 @@ export const TAB_LABELS: Record<AdminLanguage, Record<AdminTab, string>> = {
 
 export const TABS: { id: AdminTab; icon: React.ElementType }[] = [
   { id: 'dashboard', icon: LayoutDashboard },
+  { id: 'growth', icon: TrendingUp },
   { id: 'livechat', icon: MessagesSquare },
   { id: 'home', icon: Smartphone },
   { id: 'bookings', icon: CalendarDays },

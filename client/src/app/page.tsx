@@ -1,9 +1,20 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Star } from "lucide-react";
 import { CallButton, PlayButton, WhatsAppButton } from "../components/Buttons";
 import { ProductCard, PujaCard } from "../components/Cards";
 import { SafeImage } from "../components/SafeImage";
-import { getHome, getProducts, getPujas, getSettings, rupees, SITE_URL, waUrl } from "../lib/api";
+import { getHome, getProducts, getPujas, getSettings, PLAY_URL, rupees, SITE_URL, waUrl } from "../lib/api";
+import { absolute, JsonLd, ORG_ID } from "../lib/seo";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const DEITIES = [
+  { art: "deity-ganesha", name: "Lord Ganesha" },
+  { art: "deity-shiva", name: "Lord Shiva" },
+  { art: "deity-lakshmi", name: "Goddess Lakshmi" },
+  { art: "deity-hanuman", name: "Lord Hanuman" },
+];
 
 const KUNDLI = [
   { key: "JANAM_KUNDLI", art: "janam-kundli", title: "Janam Kundli", text: "A complete reading of your birth chart with practical remedies." },
@@ -46,17 +57,46 @@ export default async function HomePage() {
   const testimonials = home.testimonials ?? [];
   const specialities = home.pandit?.specialities ?? [];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      { "@type": "Organization", name: "VedRit", url: SITE_URL, logo: `${SITE_URL}/icon.png`, email, ...(phone ? { telephone: phone } : {}) },
-      { "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
-    ],
-  };
+  const graph = [
+    {
+      "@type": "Organization",
+      "@id": ORG_ID,
+      name: "VedRit",
+      url: SITE_URL,
+      logo: absolute("/icon.png"),
+      email,
+      ...(phone ? { telephone: phone } : {}),
+    },
+    { "@type": "WebSite", name: "VedRit", url: SITE_URL, inLanguage: "en-IN", publisher: { "@id": ORG_ID } },
+    ...(settings.templeAddress
+      ? [
+          {
+            "@type": "ProfessionalService",
+            name: "VedRit",
+            url: SITE_URL,
+            image: absolute("/og.png"),
+            email,
+            ...(phone ? { telephone: phone } : {}),
+            address: { "@type": "PostalAddress", streetAddress: settings.templeAddress, addressCountry: "IN" },
+          },
+        ]
+      : []),
+    {
+      "@type": "MobileApplication",
+      name: "VedRit",
+      operatingSystem: "Android",
+      applicationCategory: "LifestyleApplication",
+      downloadUrl: PLAY_URL,
+      installUrl: PLAY_URL,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "INR" },
+      publisher: { "@id": ORG_ID },
+    },
+    { "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+  ];
 
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd graph={graph} />
 
       <section className="overflow-hidden bg-gradient-to-br from-[#FFE8D2] via-[#FFF3EA] to-[#FFE3E6]">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-16 md:grid-cols-[1.1fr_1fr]">
@@ -74,12 +114,12 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-3 sm:gap-4">
-            {["deity-ganesha", "deity-shiva", "deity-lakshmi", "deity-hanuman"].map((name, i) => (
+            {DEITIES.map((deity, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                key={name}
-                src={`/art/${name}.jpg`}
-                alt=""
+                key={deity.art}
+                src={`/art/${deity.art}.jpg`}
+                alt={deity.name}
                 className={`aspect-[4/5] w-full rounded-t-full rounded-b-3xl border-4 border-white object-cover shadow-xl shadow-saffron/20 ${i % 2 ? "translate-y-5" : ""}`}
               />
             ))}
@@ -155,7 +195,7 @@ export default async function HomePage() {
               const body = (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/art/kundli-${item.art}.jpg`} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                  <img src={`/art/kundli-${item.art}.jpg`} alt={item.title} className="aspect-[4/3] w-full object-cover" loading="lazy" />
                   <div className="p-4">
                     <h3 className="font-bold text-heading">{item.title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-body">{item.text}</p>

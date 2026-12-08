@@ -220,7 +220,6 @@ export const LoginScreen: React.FC = () => {
   };
 
   const startGoogle = () => {
-    if (!options.google) return setError('Google sign in is coming soon');
     run(async () => {
       const idToken = await getGoogleIdToken(options.googleClientId || '');
       if (!idToken) return;
@@ -354,7 +353,7 @@ export const LoginScreen: React.FC = () => {
       {banner}
       {signupMode ? button('Sign Up', sendSignup) : button('Login', sendLogin)}
 
-      {options.google || !options.googleClientId ? (
+      {options.google ? (
         <>
           <Text style={styles.or}>or</Text>
           <TouchableOpacity onPress={startGoogle} disabled={loading} activeOpacity={0.8} style={styles.social} accessibilityRole="button" accessibilityLabel={signupMode ? 'Sign up with Google' : 'Login with Google'}>

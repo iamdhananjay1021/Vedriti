@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { PlayButton } from "../../components/Buttons";
 import { ProductCard } from "../../components/Cards";
 import { getProducts, getSettings, rupees } from "../../lib/api";
+import { breadcrumbs, JsonLd, pageMeta } from "../../lib/seo";
 
-export const metadata: Metadata = {
-  title: "Puja store",
-  description: "Puja kits, samagri, rudraksha, gemstones and yantra from VedRit.",
-  alternates: { canonical: "/store" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Puja Samagri, Rudraksha, Gemstones & Yantra Online",
+  description: "Order puja kits, rudraksha mala, gemstones, yantra and bracelets from VedRit.",
+  path: "/store",
+});
 
 const CATEGORIES = [
   { id: "puja-kits", label: "Puja kits", keys: ["PUJA_KIT"] },
@@ -25,8 +26,25 @@ export default async function StorePage() {
     { id: "samagri", label: "Samagri", items: products.filter((p) => !known.includes(p.category)) },
   ].filter((g) => g.items.length);
 
+  const graph = [
+    breadcrumbs([
+      { name: "Home", path: "/" },
+      { name: "Puja store", path: "/store" },
+    ]),
+    ...products
+      .filter((p) => p.imageUrl)
+      .map((p) => ({
+        "@type": "Product",
+        name: p.name,
+        image: p.imageUrl,
+        ...(p.tagline ? { description: p.tagline } : {}),
+        offers: { "@type": "Offer", price: p.price, priceCurrency: "INR", availability: `https://schema.org/${p.inStock === false ? "OutOfStock" : "InStock"}` },
+      })),
+  ];
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <JsonLd graph={graph} />
       <h1 className="text-3xl font-extrabold tracking-tight text-heading sm:text-4xl">Puja store</h1>
       {settings.freeDeliveryAbove ? <p className="mt-2 text-sm font-semibold text-saffron">Free delivery above {rupees(settings.freeDeliveryAbove)}</p> : null}
 

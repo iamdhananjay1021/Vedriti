@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ReminderSettings } from '../components/account/ReminderSettings';
 import { FONT, Text } from '../components/ui/Typography';
 import Constants from 'expo-constants';
 import { CalendarCheck, CalendarDays, Camera, Check, ChevronRight, Clock, House, LogOut, MapPin, Sun, Pencil, Phone, Plus, ScrollText, ShieldCheck, ShoppingBag, Trash2, Truck, UserRound, Users, Video } from 'lucide-react-native';
@@ -795,6 +796,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
             );
           })}
         </View>
+
+        <ReminderSettings hi={hi} style={styles.group} />
 
         <View style={styles.group}>
           <MenuRow icon={<Phone size={18} color={C.primarySaffron} />} label={hi ? 'सहायता' : 'Help and support'} onPress={onContactSupport} />

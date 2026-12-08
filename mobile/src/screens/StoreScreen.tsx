@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { trackItem } from '../services/attribution';
 import { ActivityIndicator, Alert, FlatList, Image, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/ui/Typography';
 import { ArrowRight, ChevronDown, ChevronUp, ShoppingBag, Truck } from 'lucide-react-native';
@@ -20,6 +21,8 @@ import { rupees } from '../utils/format';
 interface StoreScreenProps {
   onOpenCart: () => void;
   onNotificationPress?: () => void;
+  openSlug?: string | null;
+  onOpened?: () => void;
 }
 
 const GUTTER = 16;
@@ -41,7 +44,7 @@ const RASHIS = [
   { key: 'मीन', labelHi: 'मीन (Pisces)', labelEn: 'Pisces' },
 ];
 
-export const StoreScreen: React.FC<StoreScreenProps> = ({ onOpenCart, onNotificationPress }) => {
+export const StoreScreen: React.FC<StoreScreenProps> = ({ onOpenCart, onNotificationPress, openSlug, onOpened }) => {
   const { kits, loading, error, refresh, settings } = useAppData();
   const cart = useCart();
   const { language } = useLanguage();
@@ -53,6 +56,21 @@ export const StoreScreen: React.FC<StoreScreenProps> = ({ onOpenCart, onNotifica
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<PujaKit | null>(null);
   const [rashiOpen, setRashiOpen] = useState(false);
+
+  useEffect(() => {
+    if (!openSlug || !kits.length) return;
+    const kit = kits.find((k) => k.slug === openSlug);
+    if (kit) {
+      setCategory('ALL');
+      setSelected(kit);
+    }
+    onOpened?.();
+  }, [openSlug, kits, onOpened]);
+
+  const viewedSlug = selected?.slug;
+  useEffect(() => {
+    if (viewedSlug) trackItem('product_view', 'product', viewedSlug);
+  }, [viewedSlug]);
 
   const columns = width >= 900 ? 4 : width >= 640 ? 3 : 2;
   const cardWidth = Math.floor((width - GUTTER * 2 - GAP * (columns - 1)) / columns);

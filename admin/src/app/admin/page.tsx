@@ -19,6 +19,7 @@ import { AnnouncementsTab } from '../../components/tabs/AnnouncementsTab';
 import { BroadcastsTab } from '../../components/tabs/BroadcastsTab';
 import { StaffTab } from '../../components/tabs/StaffTab';
 import { SettingsTab } from '../../components/tabs/SettingsTab';
+import { GrowthTab } from '../../components/tabs/GrowthTab';
 import { LiveChatTab } from '../../components/tabs/LiveChatTab';
 import { useChatAlerts } from '../../lib/useChatAlerts';
 import { adminApi, setUnauthorizedHandler, tokenStore } from '../../lib/api';
@@ -92,6 +93,7 @@ export default function AdminPage() {
   return (
     <AdminShell active={tab} onChange={changeTab} email={auth.email} onLogout={logout} badges={badges}>
       {tab === 'dashboard' && <DashboardTab onNavigate={changeTab} />}
+      {tab === 'growth' && <GrowthTab />}
       {tab === 'livechat' && <LiveChatTab onChanged={refreshBadges} />}
       {tab === 'home' && <HomeTab />}
       {tab === 'bookings' && <BookingsTab onChanged={refreshBadges} />}

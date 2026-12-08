@@ -148,6 +148,23 @@ export interface EmailOtpResult {
   devOtp?: string;
 }
 
+export type EventType = 'product_view' | 'puja_view' | 'add_to_cart' | 'link_open';
+
+export interface AppEvent {
+  type: EventType;
+  itemType: 'product' | 'puja';
+  itemSlug: string;
+  source?: string;
+  medium?: string;
+  campaign?: string;
+  followUpId?: string;
+}
+
+export interface Preferences {
+  offers: boolean;
+  whatsapp: boolean;
+}
+
 export const api = {
   requestSignupOtp: (input: { email: string; phone: string }) => request<SignupRequestResult>('POST', '/auth/signup/request', input, false),
   verifySignupOtp: (input: { email: string; phone: string; otp: string; name?: string }) =>
@@ -223,6 +240,10 @@ export const api = {
     request<{ question: AssistantMessage; reply: AssistantMessage; remaining: number }>('POST', '/ai/ask', { text, language }, true, 90000),
   resetAiChat: () => request<{ reset: boolean }>('DELETE', '/ai/chat'),
   rateAiMessage: (messageId: string, feedback: 'helpful' | 'unhelpful') => request<{ saved: boolean }>('POST', '/ai/feedback', { messageId, feedback }),
+  trackEvents: (body: { visitorId?: string; events: AppEvent[] }) => request<void>('POST', '/me/events', body),
+  saveAttribution: (body: { visitorId?: string; source?: string; medium?: string; campaign?: string }) => request<void>('POST', '/me/attribution', body),
+  preferences: () => request<Preferences>('GET', '/me/preferences'),
+  updatePreferences: (body: Partial<Preferences>) => request<Preferences>('PATCH', '/me/preferences', body),
   savePushToken: (token: string) => request<{ saved: boolean }>('POST', '/me/push-token', { token }),
   removePushToken: (token: string) => request<{ removed: boolean }>('DELETE', '/me/push-token', { token }),
 

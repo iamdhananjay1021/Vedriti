@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Clock, MapPin } from "lucide-react";
 import { CallButton, PlayButton, WhatsAppButton } from "../../../components/Buttons";
 import { SafeImage } from "../../../components/SafeImage";
+import { OpenInAppButton, TrackView } from "../../../components/Tracking";
 import { duration, getPujas, getSettings, modeLabel, rupees } from "../../../lib/api";
+import { absolute, breadcrumbs, JsonLd, ORG_ID, pageMeta } from "../../../lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -14,11 +16,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const puja = await findPuja(slug);
   if (!puja) return { title: "Puja" };
-  return {
-    title: puja.name,
-    description: puja.subtitle || puja.description,
-    alternates: { canonical: `/pujas/${slug}` },
-  };
+  const price = puja.startingPrice ? `From ${rupees(puja.startingPrice)}.` : "";
+  return pageMeta({
+    title: `${puja.name} - Book Online`,
+    description: [puja.subtitle || puja.description, price, "Book with Pandit Ji on VedRit."].filter(Boolean).join(" "),
+    path: `/pujas/${slug}`,
+    image: puja.imageUrl,
+  });
 }
 
 function List({ title, items }: { title: string; items: string[] }) {
@@ -44,14 +48,33 @@ export default async function PujaPage({ params }: Props) {
 
   const packages = [puja.packages?.panditOnly, puja.packages?.withSamagri].filter((p) => p?.enabled).map((p) => p!);
   const items = (puja.items ?? []).map((i) => (typeof i === "string" ? i : [i.name, i.quantity].filter(Boolean).join(" • ")));
+  const graph = [
+    {
+      "@type": "Service",
+      name: puja.name,
+      description: puja.description || puja.subtitle,
+      url: absolute(`/pujas/${puja.slug}`),
+      ...(puja.imageUrl ? { image: puja.imageUrl } : {}),
+      serviceType: "Puja",
+      areaServed: "IN",
+      provider: { "@type": "Organization", "@id": ORG_ID, name: "VedRit" },
+      offers: packages.map((p) => ({ "@type": "Offer", name: p.name, price: p.price, priceCurrency: "INR" })),
+    },
+    breadcrumbs([
+      { name: "Home", path: "/" },
+      { name: puja.name, path: `/pujas/${puja.slug}` },
+    ]),
+  ];
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <JsonLd graph={graph} />
+      <TrackView itemType="puja" slug={puja.slug} />
       <Link href="/#pujas" className="inline-flex items-center gap-1.5 text-sm font-bold text-saffron">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All pujas
       </Link>
 
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
+      <div className="mt-4 grid gap-6 md:grid-cols-2" data-item={`puja:${puja.slug}`}>
         <div className="overflow-hidden rounded-3xl bg-soft">
           <SafeImage src={puja.imageUrl} fallback="/art/tile-puja.jpg" alt={puja.name} className="aspect-[4/3] w-full object-cover" />
         </div>
@@ -72,6 +95,7 @@ export default async function PujaPage({ params }: Props) {
           </p>
           {puja.description ? <p className="mt-4 leading-relaxed text-body">{puja.description}</p> : null}
           <div className="mt-6 flex flex-wrap gap-3">
+            <OpenInAppButton type="puja" slug={puja.slug} />
             <WhatsAppButton number={settings.whatsappNumber} message={`Namaste Pandit Ji, I would like to book ${puja.name}.`} label="Book on WhatsApp" />
             <CallButton phone={settings.supportPhone} />
             <PlayButton />

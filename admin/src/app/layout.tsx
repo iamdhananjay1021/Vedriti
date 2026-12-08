@@ -25,6 +25,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: 'VedRit • Sacred Temple & Devotee Administration',
   description: 'Bookings, rituals, devotees, kundli, and spiritual store management platform.',
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
