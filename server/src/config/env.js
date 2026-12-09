@@ -51,7 +51,7 @@ export const config = {
   resendApiKey: read('RESEND_API_KEY'),
   resendWebhookSecret: read('RESEND_WEBHOOK_SECRET'),
   emailFrom: read('EMAIL_FROM') || 'VedRit <no-reply@vedrit.in>',
-  googleClientId: read('GOOGLE_CLIENT_ID'),
+  googleClientId: read('GOOGLE_CLIENT_ID') || '138049054316-1u6iskpf78tfkbj1ogvu70334066tbqf.apps.googleusercontent.com',
   geminiApiKey: read('GEMINI_API_KEY') || read('GOOGLE_API_KEY'),
   geminiModel: read('GEMINI_MODEL') || 'gemini-3.8-flash',
   geminiApiUrl: read('GEMINI_API_URL') || 'https://generativelanguage.googleapis.com/v1beta',

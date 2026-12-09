@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './Typography';
 import type { TextInput as RNTextInput } from 'react-native';
 import { THEME } from '../../constants/theme';
@@ -33,7 +33,7 @@ export const OtpInput = React.forwardRef<RNTextInput, Props>(({ value, onChange,
 
   return (
     <View>
-      <Pressable style={styles.row} onPress={() => inner.current?.focus()} accessibilityLabel="Verification code">
+      <View style={styles.row}>
         {Array.from({ length }).map((_, i) => {
           const char = value[i] || '';
           const isActive = focused && i === active;
@@ -52,7 +52,7 @@ export const OtpInput = React.forwardRef<RNTextInput, Props>(({ value, onChange,
             </View>
           );
         })}
-      </Pressable>
+      </View>
       <TextInput
         ref={setRef}
         value={value}
@@ -64,8 +64,12 @@ export const OtpInput = React.forwardRef<RNTextInput, Props>(({ value, onChange,
         autoComplete="one-time-code"
         maxLength={length}
         autoFocus={autoFocus}
+        showSoftInputOnFocus
         caretHidden
-        style={styles.hidden}
+        selectionColor="transparent"
+        underlineColorAndroid="transparent"
+        accessibilityLabel="Verification code"
+        style={styles.overlay}
       />
     </View>
   );
@@ -94,5 +98,5 @@ const styles = StyleSheet.create({
   digitGlass: { color: '#FFFFFF' },
   boxError: { borderColor: '#B91C1C' },
   digit: { fontSize: 24, fontWeight: '800', color: C.heading },
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: 'transparent', fontSize: 1 },
 });

@@ -43,7 +43,7 @@ import { Puja, PujaPackage } from './src/data/content';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 
-const MIN_SPLASH_MS = 1600;
+const MIN_SPLASH_MS = 500;
 
 function MainApp() {
   const { kits, pujas } = useAppData();

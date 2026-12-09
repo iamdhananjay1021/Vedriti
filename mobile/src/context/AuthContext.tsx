@@ -48,18 +48,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setStatus('signedOut');
       return;
     }
+    const saved = await session.loadUser<UserProfile>();
+    if (saved) {
+      setUser(saved);
+      setStatus('signedIn');
+    }
     try {
       const me = await api.me();
       setUser(me);
       setStatus('signedIn');
     } catch (error: any) {
-      if (error?.status === 0 || error?.status >= 500) {
-        setStatus('offline');
-      } else {
-        await signOutLocally();
-      }
+      const unreachable = error?.status === 0 || error?.status >= 500;
+      if (!unreachable) await signOutLocally();
+      else if (!saved) setStatus('offline');
     }
   }, [signOutLocally]);
+
+  useEffect(() => {
+    if (user) session.saveUser(user);
+  }, [user]);
 
   useEffect(() => {
     boot();
