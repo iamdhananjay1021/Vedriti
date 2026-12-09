@@ -5,7 +5,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight } from 'lucide-react-native';
 import { THEME } from '../../constants/theme';
 import { RADIUS, SPACE } from '../../constants/ui';
+import { useArt } from '../../constants/artwork';
 import type { ApiBanner } from '../../types/api';
+
+type Banner = ApiBanner & { artKey?: string };
 
 const AUTO_MS = 5000;
 const GUTTER = SPACE.lg;
@@ -13,9 +16,10 @@ const DEFAULT_RATIO = 1.55;
 const MIN_RATIO = 1.4;
 const MAX_RATIO = 3;
 
-export const DEFAULT_BANNERS: ApiBanner[] = [
+export const DEFAULT_BANNERS: Banner[] = [
   {
     id: 'default-puja',
+    artKey: 'tile.puja',
     title: 'Book a puja with Pandit Ji',
     subtitle: 'Choose your puja, pick a time that suits you — online or at home.',
     imageUrl: '',
@@ -25,6 +29,7 @@ export const DEFAULT_BANNERS: ApiBanner[] = [
   },
   {
     id: 'default-appointment',
+    artKey: 'tile.appointment',
     title: 'Talk to Pandit Ji',
     subtitle: 'Book a call, video or in-person appointment for guidance and muhurat.',
     imageUrl: '',
@@ -40,12 +45,14 @@ interface Props {
 }
 
 const BannerItem: React.FC<{
-  banner: ApiBanner;
+  banner: Banner;
   width: number;
   height: number;
   onPress: () => void;
 }> = ({ banner, width, height, onPress }) => {
   const interactive = banner.targetType !== 'NONE';
+  const art = useArt();
+  const backdrop = banner.artKey ? art(banner.artKey) : null;
 
   return (
     <View style={{ width: width + GUTTER * 2, paddingHorizontal: GUTTER }}>
@@ -60,9 +67,18 @@ const BannerItem: React.FC<{
         <Image source={{ uri: banner.imageUrl }} style={{ width, height }} resizeMode="cover" />
       ) : (
         <View style={[styles.fallback, { width, height }]}>
-          <LinearGradient colors={['#FFB347', '#FF7A45', '#F2546A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <View style={styles.orb} />
-          <Text style={styles.watermark}>ॐ</Text>
+          {backdrop ? (
+            <>
+              <Image source={backdrop} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+              <LinearGradient colors={['rgba(30,10,4,0)', 'rgba(30,10,4,0.35)', 'rgba(30,10,4,0.8)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+            </>
+          ) : (
+            <>
+              <LinearGradient colors={['#FFB347', '#FF7A45', '#F2546A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+              <View style={styles.orb} />
+              <Text style={styles.watermark}>ॐ</Text>
+            </>
+          )}
           <View style={styles.content}>
             <Text style={styles.title} numberOfLines={2}>
               {banner.title}
@@ -115,7 +131,7 @@ export const BannerCarousel: React.FC<Props> = ({ banners, onPressBanner }) => {
   }, [firstImage]);
 
   const height = Math.round(width / ratio);
-  const list = useRef<FlatList<ApiBanner>>(null);
+  const list = useRef<FlatList<Banner>>(null);
   const index = useRef(0);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);

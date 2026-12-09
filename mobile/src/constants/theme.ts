@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+export const BRAND_GRADIENT = ['#FF9A44', '#F7653B', '#EC4560'] as const;
+
 export const THEME = {
   colors: {
     primaryBg: '#FAF6EE',

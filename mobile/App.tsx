@@ -43,8 +43,6 @@ import { Puja, PujaPackage } from './src/data/content';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 
-const MIN_SPLASH_MS = 500;
-
 function MainApp() {
   const { kits, pujas } = useAppData();
   const { syncWithCatalog } = useCart();
@@ -245,7 +243,6 @@ function OfflineScreen() {
 function Root() {
   const { status, user } = useAuth();
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_400Regular_Italic, Inter_500Medium, Inter_600SemiBold, Roboto_700Bold, Roboto_900Black, Hind_400Regular, Hind_500Medium, Hind_600SemiBold, Hind_700Bold, Poppins_600SemiBold, Poppins_800ExtraBold });
-  const [minSplashDone, setMinSplashDone] = useState(false);
   const [skipped, setSkipped] = useState<boolean | null>(null);
   const userId = user?.id;
   const skipKey = userId ? `vedrit.profile.skip.${userId}` : null;
@@ -277,16 +274,15 @@ function Root() {
     startLinks();
   }, []);
 
-  useEffect(() => {
-    ExpoSplashScreen.hideAsync().catch(() => {});
-    const t = setTimeout(() => setMinSplashDone(true), MIN_SPLASH_MS);
-    return () => clearTimeout(t);
-  }, []);
+  const ready = status !== 'loading' && (fontsLoaded || Boolean(fontError)) && !(user && !user.profileCompleted && skipped === null);
 
-  if (status === 'loading' || !minSplashDone || (!fontsLoaded && !fontError)) return <SplashScreen />;
+  useEffect(() => {
+    if (ready) ExpoSplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return <SplashScreen />;
   if (status === 'offline') return <OfflineScreen />;
   if (status === 'signedOut' || !user) return <LoginScreen />;
-  if (!user.profileCompleted && skipped === null) return <SplashScreen />;
   if (!user.profileCompleted && skipped !== true) return <ProfileOnboardingScreen onSkip={skipProfile} />;
   return (
     <InboxProvider>

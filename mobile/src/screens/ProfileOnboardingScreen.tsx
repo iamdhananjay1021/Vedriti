@@ -2,9 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../components/ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Compass, MapPin, ShieldCheck, User } from 'lucide-react-native';
+import { Compass, Home, User } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../constants/theme';
-import { Button, Chips, DateField, Field } from '../components/ui';
+import { Chips, DateField, Field } from '../components/ui';
+import { GradientButton } from '../components/ui/GradientButton';
+import { BrandMark } from '../components/common/BrandLogo';
 import { KeyboardAwareScrollView } from '../components/ui/KeyboardAwareScrollView';
 import { useAuth } from '../context/AuthContext';
 import type { Gender } from '../types/api';
@@ -21,7 +24,11 @@ const INDIAN_STATES = [
 
 const POPULAR_GOTRAS = ['कश्यप', 'भारद्वाज', 'वशिष्ठ', 'गर्ग', 'गौतम', 'शांडिल्य', 'पराशर', 'कौशिक'];
 
-const STEP_TITLES = ['About you', 'Birth details', 'Delivery address'];
+const STEPS = [
+  { title: 'About you', icon: User, text: 'Name and date of birth for your sankalp' },
+  { title: 'Birth details', icon: Compass, text: 'Optional, helps with kundli and muhurat' },
+  { title: 'Delivery address', icon: Home, text: 'For puja kits and pujas at your home' },
+];
 
 type Errors = Partial<Record<string, string>>;
 
@@ -117,31 +124,31 @@ export const ProfileOnboardingScreen: React.FC<Props> = ({ onSkip }) => {
 
   const renderIntro = () => (
     <View style={styles.introWrap}>
-      
+      <View style={styles.introLogo}>
+        <BrandMark size={84} />
+      </View>
       <Text style={styles.introTitle}>Complete your profile</Text>
-      <Text style={styles.introSub}>A few quick details help Pandit Ji prepare your sankalp, kundli and deliveries. It takes about a minute.</Text>
+      <Text style={styles.introSub}>A few quick details help Pandit Ji prepare your sankalp, kundli and deliveries.</Text>
 
       <View style={styles.points}>
-        {[
-          { icon: User, title: 'About you', text: 'Name and date of birth for your sankalp' },
-          { icon: Compass, title: 'Birth details', text: 'Optional, helps with kundli and muhurat' },
-          { icon: MapPin, title: 'Delivery address', text: 'For puja kits and pujas at your home' },
-        ].map(({ icon: Icon, title, text }) => (
+        {STEPS.map(({ icon: Icon, title, text }, index) => (
           <View key={title} style={styles.point}>
-            <View style={styles.pointIcon}>
-              <Icon size={18} color={C.primarySaffron} />
-            </View>
+            <LinearGradient colors={['#FFEDE4', '#FFDCCD']} style={styles.pointIcon}>
+              <Icon size={20} color={CORAL} />
+            </LinearGradient>
             <View style={styles.flex}>
               <Text style={styles.pointTitle}>{title}</Text>
               <Text style={styles.pointText}>{text}</Text>
             </View>
+            <Text style={styles.pointNumber}>{index + 1}</Text>
           </View>
         ))}
       </View>
 
-      <Button title="Complete now" onPress={() => setStep(1)} style={styles.primary} />
-      <Button title="I'll do it later" variant="outline" onPress={onSkip} style={styles.secondary} />
-      <Text style={styles.note}>You can finish this any time from Account. We will ask again when you book a puja.</Text>
+      <GradientButton title="Complete now" onPress={() => setStep(1)} />
+      <TouchableOpacity onPress={onSkip} style={styles.later} accessibilityRole="button">
+        <Text style={styles.laterText}>I'll do it later</Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -262,7 +269,8 @@ export const ProfileOnboardingScreen: React.FC<Props> = ({ onSkip }) => {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
+    <LinearGradient colors={['#FFF6F2', '#FFF6F2', '#FFE8DD']} locations={[0, 0.6, 1]} style={styles.root}>
+    <SafeAreaView style={styles.flex} edges={['top', 'left', 'right', 'bottom']}>
       {step === 0 ? (
         <KeyboardAwareScrollView contentContainerStyle={styles.scroll}>
           {renderIntro()}
@@ -288,56 +296,60 @@ export const ProfileOnboardingScreen: React.FC<Props> = ({ onSkip }) => {
 
           <KeyboardAwareScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             <Text style={styles.stepCount}>Step {step} of 3</Text>
-            <Text style={styles.stepTitle}>{STEP_TITLES[step - 1]}</Text>
+            <Text style={styles.stepTitle}>{STEPS[step - 1].title}</Text>
             <View style={styles.form}>{renderStep()}</View>
           </KeyboardAwareScrollView>
 
           <View style={styles.footer}>
-            <Button title={step === 3 ? 'Finish' : 'Next'} onPress={next} loading={saving} />
+            <GradientButton title={step === 3 ? 'Finish' : 'Next'} onPress={next} loading={saving} />
           </View>
         </View>
       )}
     </SafeAreaView>
+    </LinearGradient>
   );
 };
 
 const C = THEME.colors;
+const CORAL = '#F4593F';
+const LINE = '#FFD9CB';
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  root: { flex: 1, backgroundColor: '#FFF8EE' },
-  scroll: { padding: 20, paddingBottom: 32, flexGrow: 1 },
+  root: { flex: 1 },
+  scroll: { padding: 24, paddingBottom: 32, flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
   introWrap: { flex: 1, justifyContent: 'center' },
-  introBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FDF3E7', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
-  introTitle: { fontSize: 28, fontWeight: '800', color: C.heading, letterSpacing: -0.4 },
-  introSub: { fontSize: 14.5, lineHeight: 21, color: C.bodyText, marginTop: 8 },
-  points: { marginTop: 24, marginBottom: 28, gap: 12 },
-  point: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1.5, borderColor: '#EFE3D0', padding: 14 },
-  pointIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#FDF3E7', alignItems: 'center', justifyContent: 'center' },
+  introLogo: { alignItems: 'center', marginBottom: 22 },
+  introTitle: { fontSize: 28, fontWeight: '800', color: C.heading, letterSpacing: -0.4, textAlign: 'center' },
+  introSub: { fontSize: 14.5, lineHeight: 21, color: C.bodyText, marginTop: 8, textAlign: 'center' },
+  points: { marginTop: 28, marginBottom: 30, gap: 12 },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1.5, borderColor: LINE, padding: 14 },
+  pointIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pointTitle: { fontSize: 15, fontWeight: '800', color: C.heading },
   pointText: { fontSize: 12.5, color: C.mutedText, marginTop: 2 },
-  primary: { alignSelf: 'stretch' },
-  secondary: { alignSelf: 'stretch', marginTop: 10 },
-  note: { fontSize: 12.5, color: C.mutedText, textAlign: 'center', marginTop: 14, lineHeight: 18 },
+  pointNumber: { fontSize: 22, fontWeight: '800', color: '#FFC9B6', paddingRight: 4 },
+  later: { alignSelf: 'center', paddingVertical: 16, paddingHorizontal: 24 },
+  laterText: { color: CORAL, fontWeight: '700', fontSize: 15 },
   logout: { alignSelf: 'center', paddingVertical: 12 },
   logoutText: { color: C.mutedText, fontWeight: '700', fontSize: 13.5 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  backBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#EFE3D0', alignItems: 'center', justifyContent: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
   progress: { flex: 1, flexDirection: 'row', gap: 6 },
-  bar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#EBDFCB' },
-  barOn: { backgroundColor: C.primarySaffron },
+  bar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: LINE },
+  barOn: { backgroundColor: CORAL },
   skip: { color: C.mutedText, fontWeight: '800', fontSize: 14, paddingHorizontal: 4 },
-  stepCount: { fontSize: 12.5, fontWeight: '800', color: C.primarySaffron, letterSpacing: 0.4, textTransform: 'uppercase' },
+  stepCount: { fontSize: 12.5, fontWeight: '800', color: CORAL, letterSpacing: 0.4, textTransform: 'uppercase' },
   stepTitle: { fontSize: 26, fontWeight: '800', color: C.heading, letterSpacing: -0.3, marginTop: 4, marginBottom: 18 },
   form: { gap: 2 },
   optional: { fontSize: 13, color: C.mutedText, marginBottom: 12 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14, marginTop: -2 },
-  chip: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E8DCC9', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: C.primarySaffron, borderColor: C.primarySaffron },
+  chip: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LINE, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipOn: { backgroundColor: CORAL, borderColor: CORAL },
   chipText: { fontSize: 13, fontWeight: '700', color: '#44403C' },
   chipTextOn: { color: '#FFFFFF' },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
-  suggestions: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1.5, borderColor: '#EFE3D0', marginTop: -6, marginBottom: 14, overflow: 'hidden' },
-  suggestion: { paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F3E9DD' },
+  suggestions: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1.5, borderColor: LINE, marginTop: -6, marginBottom: 14, overflow: 'hidden' },
+  suggestion: { paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#FFEDE6' },
   suggestionText: { color: C.heading, fontSize: 14, fontWeight: '600' },
-  footer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, backgroundColor: '#FFF8EE' },
+  footer: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 14, width: '100%', maxWidth: 480, alignSelf: 'center' },
 });

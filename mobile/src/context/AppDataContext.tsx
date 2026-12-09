@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { api } from '../services/api';
+import { catalogCache } from '../services/catalogCache';
 import { toUiKit, toUiPuja } from '../utils/catalog';
 import type { Puja, PujaKit } from '../data/content';
-import type { HomeContent, PublicSettings } from '../types/api';
+import type { ApiProduct, ApiPuja, HomeContent, PublicSettings } from '../types/api';
 
 const DEFAULT_HOME: HomeContent = {
   banners: [],
@@ -20,6 +21,20 @@ const DEFAULT_HOME: HomeContent = {
   testimonials: [],
 };
 
+const withDefaults = (home: HomeContent): HomeContent => ({
+  ...DEFAULT_HOME,
+  ...home,
+  sections: { ...DEFAULT_HOME.sections, ...home.sections },
+  pandit: { ...DEFAULT_HOME.pandit, ...(home.pandit || {}) },
+});
+
+interface Catalog {
+  settings: PublicSettings;
+  pujas: ApiPuja[];
+  kits: ApiProduct[];
+  home: HomeContent;
+}
+
 interface AppDataContextType {
   settings: PublicSettings | null;
   home: HomeContent;
@@ -33,11 +48,13 @@ interface AppDataContextType {
 const AppDataContext = createContext<AppDataContextType | undefined>(undefined);
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<PublicSettings | null>(null);
-  const [home, setHome] = useState<HomeContent>(DEFAULT_HOME);
-  const [pujas, setPujas] = useState<Puja[]>([]);
-  const [kits, setKits] = useState<PujaKit[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [saved] = useState(() => catalogCache.read<Catalog>());
+  const [settings, setSettings] = useState<PublicSettings | null>(saved.settings ?? null);
+  const [home, setHome] = useState<HomeContent>(saved.home ? withDefaults(saved.home) : DEFAULT_HOME);
+  const [pujas, setPujas] = useState<Puja[]>(() => saved.pujas?.map(toUiPuja) ?? []);
+  const [kits, setKits] = useState<PujaKit[]>(() => saved.kits?.map(toUiKit) ?? []);
+  const hasSaved = Boolean(saved.pujas?.length);
+  const [loading, setLoading] = useState(!hasSaved);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (silent: boolean) => {
@@ -47,7 +64,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (s.status === 'fulfilled') setSettings(s.value);
     if (p.status === 'fulfilled') setPujas(p.value.map(toUiPuja));
     if (k.status === 'fulfilled') setKits(k.value.map(toUiKit));
-    if (h.status === 'fulfilled') setHome({ ...DEFAULT_HOME, ...h.value, sections: { ...DEFAULT_HOME.sections, ...h.value.sections }, pandit: { ...DEFAULT_HOME.pandit, ...(h.value.pandit || {}) } });
+    if (h.status === 'fulfilled') setHome(withDefaults(h.value));
+    if (s.status === 'fulfilled' && p.status === 'fulfilled' && k.status === 'fulfilled' && h.status === 'fulfilled') {
+      catalogCache.write({ settings: s.value, pujas: p.value, kits: k.value, home: h.value });
+    }
     const failed = [s, p, k].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
     if (failed) setError(failed.reason?.message || 'Could not load data');
     setLoading(false);
@@ -56,12 +76,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refresh = useCallback(() => load(false), [load]);
 
   useEffect(() => {
-    refresh();
+    load(hasSaved);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') load(true);
     });
     return () => sub.remove();
-  }, [refresh, load]);
+  }, [load, hasSaved]);
 
   const value = useMemo(
     () => ({ settings, home, pujas, kits, loading, error, refresh }),

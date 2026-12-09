@@ -1,17 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, TextInputProps, TouchableOpacity, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeInRight, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BrandMark } from '../components/common/BrandLogo';
-import { WelcomeView } from '../components/auth/WelcomeView';
-import { Text, TextInput } from '../components/ui/Typography';
+import { FONT, Text, TextInput } from '../components/ui/Typography';
 import type { TextInput as RNTextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { Check, Mail, MessageSquare } from 'lucide-react-native';
 import { KeyboardAwareScrollView } from '../components/ui/KeyboardAwareScrollView';
 import { OtpInput } from '../components/ui/OtpInput';
-import { THEME } from '../constants/theme';
+import { BRAND_GRADIENT, THEME } from '../constants/theme';
 import { getGoogleIdToken } from '../services/google';
 import { GoogleIcon } from '../components/common/GoogleIcon';
 import type { LoginOptions } from '../types/api';
@@ -93,7 +91,6 @@ export const LoginScreen: React.FC = () => {
   const [loginChannel, setLoginChannel] = useState<'email' | 'sms'>('email');
   const [loginTarget, setLoginTarget] = useState('');
   const [forgotFlow, setForgotFlow] = useState(false);
-  const [started, setStarted] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
   const idIsEmail = looksLikeEmail(identifier);
@@ -172,12 +169,11 @@ export const LoginScreen: React.FC = () => {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!started) return false;
       if (step === 'forgot') {
         reset();
         setStep('password');
       } else if (step !== 'form') backToForm();
-      else setStarted(false);
+      else return false;
       return true;
     });
     return () => sub.remove();
@@ -271,7 +267,7 @@ export const LoginScreen: React.FC = () => {
 
   const button = (title: string, onPress: () => void) => (
     <TouchableOpacity onPress={onPress} disabled={loading} activeOpacity={0.85} style={[styles.buttonWrap, loading && styles.buttonBusy]} accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }}>
-      <LinearGradient colors={['#F7A94E', '#D9601F', '#9E2A1A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+      <LinearGradient colors={BRAND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
         {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{title}</Text>}
       </LinearGradient>
     </TouchableOpacity>
@@ -308,7 +304,7 @@ export const LoginScreen: React.FC = () => {
             ? sentTo.map((c) => sentChip(c, c === 'email' ? maskEmail(email) : maskPhone(toDigits(phone))))
             : sentChip(loginChannel, loginChannel !== 'email' ? maskPhone(cleanId) : loginTarget.includes('•') ? loginTarget : maskEmail(loginTarget))}
       </View>
-      <OtpInput ref={codeRef} value={code} onChange={setCode} hasError={Boolean(error)} onComplete={forgotFlow ? undefined : (c) => submit(c)} />
+      <OtpInput ref={codeRef} value={code} onChange={(v) => { setCode(v); setError(null); }} hasError={Boolean(error)} onComplete={forgotFlow ? undefined : (c) => submit(c)} />
       {forgotFlow ? (
         <View style={[styles.stack, styles.gapTop]}>
           <Field label="New password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry autoCapitalize="none" />
@@ -350,7 +346,11 @@ export const LoginScreen: React.FC = () => {
 
       {options.google ? (
         <>
-          <Text style={styles.or}>or</Text>
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
           <TouchableOpacity onPress={startGoogle} disabled={loading} activeOpacity={0.8} style={styles.social} accessibilityRole="button" accessibilityLabel={signupMode ? 'Sign up with Google' : 'Login with Google'}>
             <GoogleIcon size={24} />
           </TouchableOpacity>
@@ -381,52 +381,61 @@ export const LoginScreen: React.FC = () => {
     </>
   );
 
-  if (!started) return <WelcomeView onStart={() => setStarted(true)} />;
+  const title = step === 'verify' ? 'Verify' : step === 'forgot' ? 'Reset password' : step === 'password' ? 'Login' : signupMode ? 'Create account' : 'Welcome back';
 
-  const title =
-    step === 'verify' ? 'Verify' : step === 'forgot' ? 'Reset Password' : step === 'password' ? 'Login' : signupMode ? 'Sign Up' : 'Login';
+  const tabs = (
+    <View style={styles.segment}>
+      {(['login', 'signup'] as Tab[]).map((item) => (
+        <TouchableOpacity
+          key={item}
+          onPress={() => item !== tab && switchTab(item)}
+          activeOpacity={0.8}
+          style={[styles.segmentItem, tab === item && styles.segmentOn]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === item }}
+        >
+          <Text style={[styles.segmentText, tab === item && styles.segmentTextOn]}>{item === 'login' ? 'Login' : 'Sign Up'}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.root}>
-      {step !== 'form' ? (
-        <TouchableOpacity onPress={step === 'forgot' ? () => { reset(); setStep('password'); } : backToForm} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
-          <BackIcon size={22} color={C.heading} />
-        </TouchableOpacity>
-      ) : null}
-
+      <LinearGradient colors={['#FFF1EA', '#FFFFFF']} style={styles.glow} pointerEvents="none" />
       <KeyboardAwareScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.column}>
-          <Animated.View entering={ZoomIn.duration(450)} style={styles.logo}>
-            <BrandMark size={92} />
-          </Animated.View>
+          <View style={styles.header}>
+            {step !== 'form' ? (
+              <TouchableOpacity onPress={step === 'forgot' ? () => { reset(); setStep('password'); } : backToForm} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
+                <BackIcon size={20} color={C.heading} />
+              </TouchableOpacity>
+            ) : null}
+            <Text style={styles.wordmark} accessibilityRole="image" accessibilityLabel="VedRit">
+              Ved<Text style={[styles.wordmark, styles.wordmarkAccent]}>Rit</Text>
+            </Text>
+          </View>
 
-          <Animated.View key={`${step}-${tab}`} entering={FadeInRight.duration(320)}>
+          <Animated.View key={`${step}-${tab}`} entering={FadeInDown.duration(260)}>
             <Pressable onLongPress={() => options.password && (reset(), setStep('password'))} delayLongPress={900} accessibilityRole="header">
               <Text style={styles.title}>{title}</Text>
             </Pressable>
+            {step === 'form' ? tabs : null}
             {step === 'verify' ? renderVerify() : step === 'password' ? renderPassword() : step === 'forgot' ? renderForgot() : renderForm()}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(250)} style={styles.footer}>
-            {step === 'form' ? (
-              <View style={styles.switchRow}>
-                <Text style={styles.muted}>{signupMode ? 'Already have an account?' : "Don't have an account?"}</Text>
-                <TouchableOpacity onPress={() => switchTab(signupMode ? 'login' : 'signup')} hitSlop={10} accessibilityRole="button">
-                  <Text style={styles.link}>{signupMode ? 'Login' : 'Sign Up'}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
+          <View style={styles.footer}>
             <Text style={styles.legal} onPress={() => Linking.openURL(`${WEBSITE_URL}/privacy-policy`)}>
               Privacy Policy
             </Text>
-          </Animated.View>
+          </View>
         </View>
       </KeyboardAwareScrollView>
 
       {done ? (
         <Animated.View entering={FadeIn.duration(200)} style={styles.done}>
           <Animated.View entering={ZoomIn.springify()}>
-            <LinearGradient colors={['#F7A94E', '#D9601F', '#9E2A1A']} style={styles.doneCircle}>
+            <LinearGradient colors={BRAND_GRADIENT} style={styles.doneCircle}>
               <Check size={52} color="#FFFFFF" strokeWidth={3} />
             </LinearGradient>
           </Animated.View>
@@ -438,40 +447,51 @@ export const LoginScreen: React.FC = () => {
 };
 
 const C = THEME.colors;
+const LINE = '#EADFD8';
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
-  scroll: { flexGrow: 1, paddingHorizontal: 28 },
-  column: { flex: 1, width: '100%', maxWidth: 460, alignSelf: 'center' },
-  back: { position: 'absolute', top: 52, left: 20, zIndex: 2, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  logo: { alignItems: 'center', marginTop: 56 },
-  title: { fontSize: 28, fontWeight: '700', color: C.heading, textAlign: 'center', marginTop: 18, marginBottom: 30 },
-  stack: { gap: 22 },
-  gapTop: { marginTop: 22 },
-  label: { fontSize: 13.5, color: C.mutedText },
-  labelOn: { color: C.primarySaffron },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderBottomWidth: 1, borderBottomColor: '#BFB4A6' },
-  fieldOn: { borderBottomWidth: 2, borderBottomColor: C.primarySaffron },
-  prefix: { color: C.heading, fontSize: 17, fontWeight: '600' },
-  input: { flex: 1, color: C.heading, fontSize: 17, padding: 0, height: '100%' },
-  buttonWrap: { marginTop: 34 },
-  button: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 300 },
+  scroll: { flexGrow: 1, paddingHorizontal: 24 },
+  column: { flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingTop: 28 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 46 },
+  wordmark: { fontFamily: FONT.heading, fontSize: 30, lineHeight: 40, color: '#24130B', letterSpacing: -0.9, includeFontPadding: false },
+  wordmarkAccent: { color: '#F4593F' },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: '700', color: C.heading, letterSpacing: -0.4, marginTop: 34, marginBottom: 18 },
+  segment: { flexDirection: 'row', backgroundColor: '#FFEFE8', borderRadius: 16, padding: 4, marginBottom: 26 },
+  segmentItem: { flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: '#FFFFFF', elevation: 2, shadowColor: '#C65D24', shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  segmentText: { fontSize: 14, fontWeight: '600', color: C.mutedText },
+  segmentTextOn: { color: '#E8512F', fontWeight: '700' },
+  stack: { gap: 14 },
+  gapTop: { marginTop: 18 },
+  label: { fontSize: 12.5, fontWeight: '600', color: C.bodyText, marginBottom: 6 },
+  labelOn: { color: '#E8512F' },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: LINE, backgroundColor: '#FFFBF9', paddingHorizontal: 14 },
+  fieldOn: { borderColor: '#F4693A', backgroundColor: '#FFFFFF' },
+  prefix: { color: C.heading, fontSize: 14.5, fontWeight: '700' },
+  input: { flex: 1, color: C.heading, fontSize: 14.5, padding: 0, height: '100%' },
+  buttonWrap: { marginTop: 22 },
+  button: { height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   buttonBusy: { opacity: 0.75 },
-  buttonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  or: { textAlign: 'center', fontSize: 15, color: C.mutedText, marginVertical: 18 },
-  social: { alignSelf: 'center', width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#382016', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 2, height: 4 } },
-  error: { color: '#B91C1C', fontSize: 14, fontWeight: '600', marginTop: 14, textAlign: 'center' },
-  notice: { color: C.primarySaffron, fontSize: 14, fontWeight: '600', marginTop: 14, textAlign: 'center' },
+  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 22 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: LINE },
+  dividerText: { fontSize: 13, color: C.mutedText },
+  social: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: LINE, backgroundColor: '#FFFFFF' },
+  error: { color: '#B91C1C', fontSize: 14, fontWeight: '600', marginTop: 14 },
+  notice: { color: '#E8512F', fontSize: 14, fontWeight: '600', marginTop: 14 },
   chips: { gap: 8, marginBottom: 22 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.softSaffronBg, borderRadius: 21, paddingHorizontal: 15, height: 42 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFF1EA', borderRadius: 14, paddingHorizontal: 15, height: 46 },
   chipText: { flex: 1, fontSize: 14, fontWeight: '600', color: C.heading },
   center: { alignSelf: 'center', marginTop: 18 },
-  forgot: { alignSelf: 'flex-end', marginTop: 10 },
-  link: { color: C.primarySaffron, fontWeight: '700', fontSize: 14.5 },
+  forgot: { alignSelf: 'flex-end', marginTop: 12 },
+  link: { color: '#E8512F', fontWeight: '700', fontSize: 14.5 },
   linkOff: { color: C.mutedText },
   muted: { color: C.mutedText, fontSize: 14 },
-  footer: { marginTop: 'auto', paddingTop: 32, paddingBottom: 18, alignItems: 'center', gap: 12 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  legal: { fontSize: 12, color: C.mutedText, textDecorationLine: 'underline' },
+  footer: { marginTop: 'auto', paddingTop: 36, paddingBottom: 20, alignItems: 'center' },
+  legal: { fontSize: 12.5, color: C.mutedText, textDecorationLine: 'underline' },
   done: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   doneCircle: { width: 110, height: 110, borderRadius: 55, alignItems: 'center', justifyContent: 'center' },
   doneText: { marginTop: 22, fontSize: 21, fontWeight: '700', color: C.heading },

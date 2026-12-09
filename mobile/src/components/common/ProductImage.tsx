@@ -1,34 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ImageStyle, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { Text } from '../ui/Typography';
-import { LinearGradient } from 'expo-linear-gradient';
-import { CircleDot, Flame, Gem, Package, Sparkles, Triangle } from 'lucide-react-native';
-import { THEME } from '../../constants/theme';
+import { useArt } from '../../constants/artwork';
 
-const ICONS: Record<string, React.ElementType> = {
-  PUJA_KIT: Package,
-  GEMSTONE: Gem,
-  RUDRAKSHA: CircleDot,
-  YANTRA: Triangle,
-  BRACELET: CircleDot,
-  SAMAGRI: Package,
-  DHOOP: Package,
-  OTHER: Package,
+const PRODUCT_ART: Record<string, string> = {
+  GEMSTONE: 'store.gemstone',
+  RUDRAKSHA: 'store.rudraksha',
+  YANTRA: 'store.yantra',
+  BRACELET: 'store.bracelet',
+  PUJA_KIT: 'store.puja-kit',
+  SAMAGRI: 'store.samagri',
+  DHOOP: 'store.samagri',
 };
 
-const PALETTES: readonly [string, string][] = [
-  ['#FFF5E9', '#FBE5C8'], // Warm Sandalwood / Pukhraj
-  ['#FEECE8', '#FAC8BF'], // Coral Moonga / Terracotta
-  ['#EFF9F0', '#CFECD3'], // Emerald Panna / Bilva Leaf
-  ['#F3EEFD', '#D9C8F5'], // Rudraksha / Sapphire Amethyst
-  ['#FFFBEA', '#FEEBA2'], // Sacred Gold Shree Yantra
+const PUJA_ART: [RegExp, string][] = [
+  [/ganesh/i, 'deity.ganesha'],
+  [/shiv|rudra|mahadev/i, 'deity.shiva'],
+  [/satyanarayan|vishnu|krishna/i, 'deity.krishna'],
+  [/lakshmi|laxmi/i, 'deity.lakshmi'],
+  [/durga|devi/i, 'deity.durga'],
+  [/hanuman/i, 'deity.hanuman'],
 ];
-
-const paletteFor = (seed: string) => {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  return PALETTES[hash % PALETTES.length];
-};
 
 interface Props {
   source?: any;
@@ -39,40 +30,21 @@ interface Props {
   iconSize?: number;
 }
 
-export const ProductImage: React.FC<Props> = ({ source, categoryKey = 'OTHER', seed = '', style, imageStyle, iconSize = 34 }) => {
-  const isPuja = categoryKey === 'PUJA';
-  const Icon = ICONS[categoryKey] ?? Package;
-  const colors = isPuja
-    ? paletteFor(seed)
-    : categoryKey === 'GEMSTONE'
-    ? PALETTES[0]
-    : categoryKey === 'RUDRAKSHA'
-    ? PALETTES[3]
-    : categoryKey === 'YANTRA'
-    ? PALETTES[4]
-    : categoryKey === 'BRACELET'
-    ? PALETTES[1]
-    : PALETTES[2];
+export const ProductImage: React.FC<Props> = ({ source, categoryKey = 'OTHER', seed = '', style, imageStyle }) => {
+  const art = useArt();
+  const [failed, setFailed] = useState(false);
+  const fallbackKey = categoryKey === 'PUJA' ? PUJA_ART.find(([pattern]) => pattern.test(seed))?.[1] ?? 'tile.puja' : PRODUCT_ART[categoryKey] ?? 'store.all';
+  const given = typeof source === 'string' ? (source ? { uri: source } : null) : source;
+  const shown = given && !failed ? given : art(fallbackKey);
 
   return (
     <View style={[styles.box, style]}>
-      {source ? (
-        <Image source={source} style={[StyleSheet.absoluteFill, imageStyle]} resizeMode="cover" />
-      ) : (
-        <LinearGradient colors={colors} style={styles.placeholder}>
-          {isPuja ? (
-            <Text style={[styles.om, { fontSize: iconSize * 1.6, lineHeight: iconSize * 2.1 }]}>ॐ</Text>
-          ) : (
-            <Icon size={iconSize} color={THEME.colors.deepTerracotta} strokeWidth={1.6} />
-          )}
-        </LinearGradient>
-      )}
+      <Image source={shown} style={[styles.image, imageStyle]} resizeMode="cover" onError={() => setFailed(true)} fadeDuration={0} />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  box: { overflow: 'hidden', backgroundColor: '#F6EBDD' },
-  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  om: { color: THEME.colors.deepTerracotta, opacity: 0.85, includeFontPadding: false },
+  box: { overflow: 'hidden', backgroundColor: '#FFEDE4' },
+  image: { width: '100%', height: '100%' },
 });
