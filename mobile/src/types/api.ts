@@ -157,6 +157,7 @@ export interface PublicSettings {
   onlinePayment?: boolean;
   userCancelHours: number;
   bookingWindowDays: number;
+  appUpdate?: { title: string; message: string; required: boolean; versionCode: number; revision: number } | null;
 }
 
 export interface Slot {

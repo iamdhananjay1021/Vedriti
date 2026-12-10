@@ -730,6 +730,15 @@ export const SettingsSchema = z
     allowPayLater: z.boolean(),
     allowCod: z.boolean(),
     userCancelHours: z.number().int().min(0).max(168),
+    appUpdate: z
+      .object({
+        enabled: z.boolean(),
+        title: z.string().trim().min(2, 'Popup title is required').max(60),
+        message: z.string().trim().max(300),
+        required: z.boolean(),
+        versionCode: z.number().int().min(0).max(100000),
+      })
+      .optional(),
     home: z.object({
       announcement: z.object({ enabled: z.boolean(), text: z.string().trim().max(160) }),
       panchang: z.object({
@@ -848,7 +857,13 @@ export const updateAdminSettings = asyncHandler(async (req, res) => {
   const settings = await getSettings();
   if (req.body.schedule) req.body.schedule = [...req.body.schedule].sort((a, b) => a.day - b.day);
   if (req.body.blockedDates) req.body.blockedDates = [...new Set(req.body.blockedDates)].sort();
-  settings.set(req.body);
+  const { appUpdate, ...rest } = req.body;
+  settings.set(rest);
+  if (appUpdate) {
+    const current = settings.appUpdate;
+    const changed = ['enabled', 'title', 'message', 'required', 'versionCode'].some((key) => current[key] !== appUpdate[key]);
+    settings.set('appUpdate', { ...appUpdate, revision: current.revision + (changed ? 1 : 0) });
+  }
   await settings.save();
   res.json({ success: true, data: settings });
 });

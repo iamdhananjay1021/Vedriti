@@ -35,6 +35,7 @@ import { ItemTarget, onTarget, setSignedIn, startLinks, trackItem } from './src/
 import { BookingModal, BookingRequest } from './src/components/booking/BookingModal';
 import { CartModal } from './src/components/store/CartModal';
 import { SupportModal } from './src/components/modals/SupportModal';
+import { UpdatePrompt } from './src/components/modals/UpdatePrompt';
 import { CallSheet } from './src/components/modals/CallSheet';
 import { Button } from './src/components/ui';
 import { THEME } from './src/constants/theme';
@@ -302,6 +303,7 @@ export default function App() {
           <CartProvider>
             <LanguageProvider>
               <Root />
+              <UpdatePrompt />
             </LanguageProvider>
           </CartProvider>
         </AppDataProvider>

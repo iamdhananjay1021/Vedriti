@@ -71,6 +71,7 @@ export function SettingsTab() {
         allowPayLater,
         allowCod,
         userCancelHours,
+        appUpdate,
         auth,
       } = s;
 
@@ -96,6 +97,7 @@ export function SettingsTab() {
         allowPayLater,
         allowCod,
         userCancelHours,
+        ...(appUpdate ? { appUpdate } : {}),
         ...(auth ? { auth } : {}),
       });
 
@@ -602,6 +604,45 @@ export function SettingsTab() {
             />
           </div>
         </div>
+      </Card>
+
+      <Card className="space-y-5 p-6 shadow-sm">
+        <div className="flex items-center gap-3 border-b border-[var(--border-color)] pb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-400 shadow-xs">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="font-heading font-bold text-lg text-[var(--text-primary)]">App Update Popup</h2>
+            <p className="text-xs font-medium text-[var(--text-secondary)]">Ask users to update the app. The popup appears when the app opens.</p>
+          </div>
+        </div>
+
+        {(() => {
+          const update = s.appUpdate ?? { enabled: false, title: 'Update available', message: '', required: false, versionCode: 0, revision: 0 };
+          const setUpdate = (patch: Partial<typeof update>) => set('appUpdate', { ...update, ...patch });
+          return (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2 flex flex-wrap gap-6">
+                <Toggle checked={update.enabled} onChange={(v) => setUpdate({ enabled: v })} label="Show update popup to users" />
+                <Toggle checked={update.required} onChange={(v) => setUpdate({ required: v })} label="Users must update (cannot skip)" />
+              </div>
+              <Input label="Popup title" value={update.title} maxLength={60} onChange={(e) => setUpdate({ title: e.target.value })} />
+              <Input
+                label="Show to app versions below (version code)"
+                type="number"
+                min={0}
+                value={update.versionCode}
+                onChange={(e) => setUpdate({ versionCode: num(e.target.value) })}
+              />
+              <div className="sm:col-span-2">
+                <Textarea label="Message" value={update.message} maxLength={300} rows={3} onChange={(e) => setUpdate({ message: e.target.value })} />
+              </div>
+              <p className="sm:col-span-2 text-[11px] text-[var(--text-muted)]">
+                Enter the version code of the new release (for example 5) so only older apps see the popup. Use 0 to show it to everyone. Changing any field shows the popup again to people who skipped it. Press Save below to publish.
+              </p>
+            </div>
+          );
+        })()}
       </Card>
 
       {/* Floating Bottom Action Bar */}

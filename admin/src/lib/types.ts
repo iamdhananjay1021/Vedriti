@@ -264,6 +264,7 @@ export interface Settings {
   allowPayLater: boolean;
   allowCod: boolean;
   userCancelHours: number;
+  appUpdate?: { enabled: boolean; title: string; message: string; required: boolean; versionCode: number; revision: number };
   auth?: { emailLogin: boolean; smsLogin: boolean; passwordLogin: boolean; googleLogin?: boolean };
 }
 

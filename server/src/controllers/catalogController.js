@@ -83,6 +83,15 @@ export const getPublicSettings = asyncHandler(async (req, res) => {
       onlinePayment: isRazorpayConfigured(),
       userCancelHours: s.userCancelHours,
       bookingWindowDays: s.bookingWindowDays,
+      appUpdate: s.appUpdate.enabled
+        ? {
+            title: s.appUpdate.title,
+            message: s.appUpdate.message,
+            required: s.appUpdate.required,
+            versionCode: s.appUpdate.versionCode,
+            revision: s.appUpdate.revision,
+          }
+        : null,
     },
   });
 });

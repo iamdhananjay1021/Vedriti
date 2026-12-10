@@ -167,6 +167,14 @@ const SettingsSchema = new Schema(
     allowPayLater: { type: Boolean, default: true },
     allowCod: { type: Boolean, default: true },
     userCancelHours: { type: Number, default: 24, min: 0 },
+    appUpdate: {
+      enabled: { type: Boolean, default: false },
+      title: { type: String, trim: true, maxlength: 60, default: 'Update available' },
+      message: { type: String, trim: true, maxlength: 300, default: '' },
+      required: { type: Boolean, default: false },
+      versionCode: { type: Number, default: 0, min: 0 },
+      revision: { type: Number, default: 0, min: 0 },
+    },
   },
   { timestamps: true }
 );
